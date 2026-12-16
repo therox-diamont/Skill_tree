@@ -36,6 +36,17 @@ export interface SkillChallenge {
   estimatedHours: string;
 }
 
+export interface ProofVerification {
+  status: 'verified' | 'unverified' | 'not-found';
+  canonicalRepo?: string;
+  language?: string | null;
+  stars?: number;
+  isPublic?: boolean;
+  ownerMatch?: boolean;
+  pushedAt?: string;
+  checkedAt: string;
+}
+
 export interface ProofItem {
   id: string;
   title: string;
@@ -44,6 +55,7 @@ export interface ProofItem {
   summary: string;
   tags: string[];
   challengeId?: string;
+  verification?: ProofVerification;
   addedAt: string;
 }
 
@@ -133,6 +145,8 @@ export interface UserSkillProgress {
   status: SkillStatus;
   notes?: string;
   proofs: ProofItem[];
+  /** Tracks checked acceptance criteria per challengeId, e.g. { "ch-1": [0, 2] } */
+  completedCriteria?: Record<string, number[]>;
 }
 
 export interface UserProfile {

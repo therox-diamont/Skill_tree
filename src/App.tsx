@@ -139,6 +139,55 @@ export function App() {
     });
   }, []);
 
+  const handleToggleCriterion = useCallback(
+    (nodeId: string, challengeId: string, criterionIdx: number) => {
+      setProfile((prev) => {
+        const existing = prev.skills[nodeId] ?? { status: 'unexplored', proofs: [] };
+        const currentMap = existing.completedCriteria ?? {};
+        const list = currentMap[challengeId] ?? [];
+        const nextList = list.includes(criterionIdx)
+          ? list.filter((i) => i !== criterionIdx)
+          : [...list, criterionIdx];
+        return {
+          ...prev,
+          skills: {
+            ...prev.skills,
+            [nodeId]: {
+              ...existing,
+              completedCriteria: {
+                ...currentMap,
+                [challengeId]: nextList,
+              },
+            },
+          },
+        };
+      });
+    },
+    []
+  );
+
+  const handleUpdateProofVerification = useCallback(
+    (nodeId: string, proofId: string, verification: NonNullable<ProofItem['verification']>) => {
+      setProfile((prev) => {
+        const existing = prev.skills[nodeId];
+        if (!existing) return prev;
+        return {
+          ...prev,
+          skills: {
+            ...prev.skills,
+            [nodeId]: {
+              ...existing,
+              proofs: existing.proofs.map((p) =>
+                p.id === proofId ? { ...p, verification } : p
+              ),
+            },
+          },
+        };
+      });
+    },
+    []
+  );
+
   const handleUpdateProfileMeta = useCallback(
     (patch: Partial<Pick<UserProfile, 'displayName' | 'githubUsername' | 'headline' | 'bio'>>) => {
       setProfile((prev) => ({ ...prev, ...patch }));
@@ -227,7 +276,9 @@ export function App() {
           onSelectNode={handleFocusNode}
           onUpdateStatus={handleUpdateStatus}
           onUpdateNotes={handleUpdateNotes}
+          onToggleCriterion={handleToggleCriterion}
           onAddProof={handleAddProof}
+          onUpdateProofVerification={handleUpdateProofVerification}
           onRemoveProof={handleRemoveProof}
         />
       )}

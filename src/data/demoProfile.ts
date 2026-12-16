@@ -18,7 +18,7 @@ export const DEMO_PROFILE: UserProfile = {
   displayName: 'Alex Mercer',
   githubUsername: 'therox-diamont',
   headline: 'Systems, Fullstack & Applied AI Engineer',
-  bio: 'Interactive proof-of-work portfolio. Click any illuminated star or orbiting tool node to inspect repositories, challenges solved, and architecture notes.',
+  bio: 'Interactive proof-of-work portfolio. Every repository can prove at most 3 skills across the Atlas for maximum recruiter credibility.',
   skills: {
     'cs-core': {
       status: 'proven',
@@ -26,41 +26,37 @@ export const DEMO_PROFILE: UserProfile = {
       proofs: [
         {
           id: 'proof-core-1',
-          title: 'therox-diamont/Skill_tree',
-          url: 'https://github.com/therox-diamont/Skill_tree',
+          title: 'therox-diamont/cs-foundations-lab',
+          url: 'https://github.com/therox-diamont/cs-foundations-lab',
           type: 'github-repo',
-          summary: 'Interactive radial CS Skill Atlas built with React, TypeScript, and a custom 60fps HTML5 Canvas constellation engine.',
-          tags: ['TypeScript', 'Canvas', 'Architecture'],
-          addedAt: '2026-12-15',
+          summary: 'Annotated collection of data structure, Git bisect, and debugging katas with CI benchmarks.',
+          tags: ['Algorithms', 'Git', 'CI'],
+          addedAt: '2026-12-10',
         },
       ],
     },
-    // Web & UI illuminated constellation + satellites
-    'web-gateway': {
-      status: 'proven',
-      proofs: [
-        {
-          id: 'proof-web-gw',
-          title: 'therox-diamont/Skill_tree',
-          url: 'https://github.com/therox-diamont/Skill_tree',
-          type: 'github-repo',
-          summary: 'Semantic HTML, custom CSS design system, and high-DPI browser canvas rendering.',
-          tags: ['Web APIs', 'CSS', 'DOM'],
-          addedAt: '2026-12-15',
-        },
-      ],
-    },
+    // Web & UI illuminated constellation (Skill_tree linked to 3 focused nodes = 3/3 cap!)
+    'web-gateway': { status: 'proven', proofs: [] },
     'sat-devtools': { status: 'proven', proofs: [] },
     'web-js-ts': {
       status: 'proven',
       proofs: [
         {
           id: 'proof-ts-1',
-          title: 'Strict Type-Safe Graph Engine',
+          title: 'therox-diamont/Skill_tree',
           url: 'https://github.com/therox-diamont/Skill_tree',
           type: 'github-repo',
-          summary: 'End-to-end strict TypeScript data models for 670+ skill/tool nodes, polar layouts, and proof schemas.',
+          summary: 'Strict TypeScript graph models for 675 skill/tool nodes, polar layouts, and anti-gaming repo validation.',
           tags: ['TypeScript', 'Generics'],
+          verification: {
+            status: 'verified',
+            canonicalRepo: 'therox-diamont/Skill_tree',
+            language: 'TypeScript',
+            stars: 0,
+            isPublic: true,
+            ownerMatch: true,
+            checkedAt: '2026-12-16',
+          },
           addedAt: '2026-12-15',
         },
       ],
@@ -74,12 +70,12 @@ export const DEMO_PROFILE: UserProfile = {
       proofs: [
         {
           id: 'proof-ds-1',
-          title: 'Celestial Atlas Design Tokens',
-          url: 'https://github.com/therox-diamont/Skill_tree',
+          title: 'therox-diamont/celestial-ui-tokens',
+          url: 'https://github.com/therox-diamont/celestial-ui-tokens',
           type: 'live-demo',
-          summary: 'Custom token-driven dark celestial UI with keyboard navigation and zero utility bloat.',
+          summary: 'Token-driven dark celestial component primitives with WCAG keyboard navigation and zero utility bloat.',
           tags: ['Design System', 'CSS Variables'],
-          addedAt: '2026-12-15',
+          addedAt: '2026-12-12',
         },
       ],
     },
@@ -91,11 +87,21 @@ export const DEMO_PROFILE: UserProfile = {
       proofs: [
         {
           id: 'proof-canvas-1',
-          title: 'Radial Constellation Pan/Zoom Renderer',
+          title: 'therox-diamont/Skill_tree',
           url: 'https://github.com/therox-diamont/Skill_tree',
           type: 'github-repo',
-          summary: 'Custom HiDPI HTML5 Canvas engine with cursor-anchored zoom, spatial hit-testing, LOD typography, and live minimap sync.',
+          summary: 'Custom HiDPI 60fps HTML5 Canvas constellation engine with cursor-anchored zoom, pinch-to-zoom, and minimap sync.',
           tags: ['Canvas 2D', '60fps', 'Spatial Math'],
+          challengeId: 'ch-canvas-1',
+          verification: {
+            status: 'verified',
+            canonicalRepo: 'therox-diamont/Skill_tree',
+            language: 'TypeScript',
+            stars: 0,
+            isPublic: true,
+            ownerMatch: true,
+            checkedAt: '2026-12-16',
+          },
           addedAt: '2026-12-15',
         },
       ],
@@ -103,7 +109,7 @@ export const DEMO_PROFILE: UserProfile = {
     'sat-hit-testing': { status: 'proven', proofs: [] },
     'web-webgl-ui': { status: 'learning', notes: 'Exploring WebGPU shaders for particle starfields.', proofs: [] },
 
-    // Engineering & Pro Tools illuminated constellation
+    // Engineering & Pro Tools illuminated constellation (3rd and final slot of Skill_tree!)
     'eng-gateway': { status: 'proven', proofs: [] },
     'eng-git-mastery': {
       status: 'proven',
@@ -113,8 +119,17 @@ export const DEMO_PROFILE: UserProfile = {
           title: 'therox-diamont/Skill_tree',
           url: 'https://github.com/therox-diamont/Skill_tree',
           type: 'github-repo',
-          summary: 'Clean modular open-source repository structure with automated graph validation and contributor guides.',
+          summary: 'Open-source repository architecture with automated graph collision validator and contributor PR guidelines.',
           tags: ['Git', 'GitHub', 'Open Source'],
+          verification: {
+            status: 'verified',
+            canonicalRepo: 'therox-diamont/Skill_tree',
+            language: 'TypeScript',
+            stars: 0,
+            isPublic: true,
+            ownerMatch: true,
+            checkedAt: '2026-12-16',
+          },
           addedAt: '2026-12-15',
         },
       ],
@@ -138,6 +153,7 @@ export const DEMO_PROFILE: UserProfile = {
           type: 'github-repo',
           summary: 'Memory-safe zero-allocation binary wire format parser benchmarked against standard deserializers.',
           tags: ['Rust', 'Systems', 'Benchmarks'],
+          challengeId: 'ch-rust-1',
           addedAt: '2026-11-20',
         },
       ],
@@ -153,6 +169,7 @@ export const DEMO_PROFILE: UserProfile = {
           type: 'github-repo',
           summary: 'Hand-written lexer, Pratt parser, and span-annotated error renderer for a statically typed scripting language.',
           tags: ['Compilers', 'AST', 'Rust'],
+          challengeId: 'ch-parse-1',
           addedAt: '2026-10-12',
         },
       ],
@@ -167,12 +184,13 @@ export const DEMO_PROFILE: UserProfile = {
       proofs: [
         {
           id: 'proof-graph-1',
-          title: 'DAG Ancestor & Shortest-Path Visualizer',
-          url: 'https://github.com/therox-diamont/Skill_tree',
+          title: 'A* & Dijkstra Real-Map Route Engine',
+          url: 'https://github.com/therox-diamont/osm-route-engine',
           type: 'github-repo',
-          summary: 'Real-time ancestor dependency resolution and path illumination across 670+ skill nodes.',
-          tags: ['Graphs', 'BFS', 'Algorithms'],
-          addedAt: '2026-12-15',
+          summary: 'Bidirectional Dijkstra & A* Haversine router over OpenStreetMap road networks with frontier visualization.',
+          tags: ['Graphs', 'A*', 'Algorithms'],
+          challengeId: 'ch-graph-1',
+          addedAt: '2026-11-05',
         },
       ],
     },

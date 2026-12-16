@@ -675,9 +675,30 @@ export const AtlasCanvas: React.FC<AtlasCanvasProps> = ({
     };
   }, []);
 
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchRef = useRef<{ dist: number; scale: number; midX: number; midY: number } | null>(null);
+
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (e.button !== 0) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     targetCamRef.current = null;
+    (e.currentTarget as HTMLCanvasElement).setPointerCapture(e.pointerId);
+    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointersRef.current.size === 2) {
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      pinchRef.current = {
+        dist: Math.max(1, dist),
+        scale: cameraRef.current.scale,
+        midX: (pts[0].x + pts[1].x) / 2,
+        midY: (pts[0].y + pts[1].y) / 2,
+      };
+      draggingRef.current = false;
+      dragMovedRef.current = true;
+      setIsDragging(false);
+      return;
+    }
+
     draggingRef.current = true;
     dragMovedRef.current = false;
     setIsDragging(true);
@@ -687,13 +708,33 @@ export const AtlasCanvas: React.FC<AtlasCanvasProps> = ({
       camX: cameraRef.current.x,
       camY: cameraRef.current.y,
     };
-    (e.currentTarget as HTMLCanvasElement).setPointerCapture(e.pointerId);
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const sx = e.clientX - rect.left;
     const sy = e.clientY - rect.top;
+
+    if (activePointersRef.current.has(e.pointerId)) {
+      activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+
+    if (activePointersRef.current.size === 2 && pinchRef.current) {
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
+      const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
+
+      const cam = cameraRef.current;
+      const before = screenToWorld(midX, midY);
+      const nextScale = Math.max(0.16, Math.min(2.8, pinchRef.current.scale * (dist / pinchRef.current.dist)));
+      cam.scale = nextScale;
+      const { width, height } = sizeRef.current;
+      cam.x = before.x - (midX - width / 2) / nextScale;
+      cam.y = before.y - (midY - height / 2) / nextScale;
+      propsRef.current.onCameraChange?.(cam, width, height);
+      return;
+    }
 
     if (draggingRef.current) {
       const dx = e.clientX - dragStartRef.current.x;
@@ -722,12 +763,16 @@ export const AtlasCanvas: React.FC<AtlasCanvasProps> = ({
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!draggingRef.current) return;
-    draggingRef.current = false;
-    setIsDragging(false);
+    activePointersRef.current.delete(e.pointerId);
+    if (activePointersRef.current.size < 2) {
+      pinchRef.current = null;
+    }
     if ((e.currentTarget as HTMLCanvasElement).hasPointerCapture(e.pointerId)) {
       (e.currentTarget as HTMLCanvasElement).releasePointerCapture(e.pointerId);
     }
+    if (!draggingRef.current) return;
+    draggingRef.current = false;
+    setIsDragging(false);
 
     if (!dragMovedRef.current) {
       const rect = e.currentTarget.getBoundingClientRect();

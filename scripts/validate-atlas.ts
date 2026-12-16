@@ -1,5 +1,7 @@
+import { DEMO_PROFILE } from '../src/data/demoProfile';
 import { DOMAINS } from '../src/data/domains';
 import { ATLAS_GRAPH } from '../src/data/skills';
+import { MAX_NODES_PER_REPO, buildRepoUsageMap } from '../src/utils/repoTrust';
 
 const errors: string[] = [];
 const seenIds = new Set<string>();
@@ -51,6 +53,16 @@ for (let i = 0; i < ATLAS_GRAPH.nodes.length; i++) {
         `Node overlap (${dist.toFixed(1)}px < ${minAllowed.toFixed(1)}px): ${a.id} and ${b.id}`
       );
     }
+  }
+}
+
+// Verify demo profile obeys MAX_NODES_PER_REPO guardrail
+const demoUsage = buildRepoUsageMap(DEMO_PROFILE);
+for (const [repoKey, nodeIds] of Object.entries(demoUsage)) {
+  if (nodeIds.length > MAX_NODES_PER_REPO) {
+    errors.push(
+      `Demo repo "${repoKey}" linked to ${nodeIds.length} nodes (max ${MAX_NODES_PER_REPO}): ${nodeIds.join(', ')}`
+    );
   }
 }
 

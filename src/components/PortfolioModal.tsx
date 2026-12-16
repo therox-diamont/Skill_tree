@@ -11,6 +11,7 @@ import { DOMAINS, getDomainColor } from '../data/domains';
 import type { ProofItem, SkillNode, UserProfile } from '../types/skill';
 import type { AtlasGraph } from '../utils/atlasLayout';
 import { exportProfileJson } from '../utils/storage';
+import { MAX_NODES_PER_REPO, getRepoAllocation } from '../utils/repoTrust';
 import { GitHubIcon } from './GitHubIcon';
 
 interface PortfolioModalProps {
@@ -187,38 +188,49 @@ export const PortfolioModal: React.FC<PortfolioModalProps> = ({
                   </div>
                 ) : (
                   <div className="proof-list">
-                    {allProofEntries.map(({ node, proof }) => (
-                      <div key={`${node.id}-${proof.id}`} className="proof-card">
-                        <div className="proof-card-top">
-                          <a
-                            href={proof.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="proof-card-link"
-                          >
-                            <GitHubIcon size={14} color="#38bdf8" />
-                            <span>{proof.title}</span>
-                            <ExternalLink size={11} color="#64748b" />
-                          </a>
-                          <button
-                            type="button"
-                            className="conn-chip"
-                            style={{ padding: '2px 8px', fontSize: 10.5 }}
-                            onClick={() => {
-                              onJumpToNode(node.id);
-                              onClose();
-                            }}
-                          >
-                            <span
-                              className="search-dot"
-                              style={{ background: getDomainColor(node.domainId) }}
-                            />
-                            {node.shortName}
-                          </button>
+                    {allProofEntries.map(({ node, proof }) => {
+                      const alloc = getRepoAllocation(proof.url, profile);
+                      return (
+                        <div key={`${node.id}-${proof.id}`} className="proof-card">
+                          <div className="proof-card-top">
+                            <a
+                              href={proof.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="proof-card-link"
+                            >
+                              <GitHubIcon size={14} color="#38bdf8" />
+                              <span>{proof.title}</span>
+                              <ExternalLink size={11} color="#64748b" />
+                            </a>
+                            <button
+                              type="button"
+                              className="conn-chip"
+                              style={{ padding: '2px 8px', fontSize: 10.5 }}
+                              onClick={() => {
+                                onJumpToNode(node.id);
+                                onClose();
+                              }}
+                            >
+                              <span
+                                className="search-dot"
+                                style={{ background: getDomainColor(node.domainId) }}
+                              />
+                              {node.shortName}
+                            </button>
+                          </div>
+                          <div className="proof-trust-strip" style={{ marginTop: 4 }}>
+                            {proof.verification?.status === 'verified' && (
+                              <span className="trust-pill is-verified">Verified on GitHub</span>
+                            )}
+                            <span className={`trust-pill ${alloc.isAtLimit ? 'is-capped' : 'is-quota'}`}>
+                              {alloc.count}/{MAX_NODES_PER_REPO} skills
+                            </span>
+                          </div>
+                          <p className="proof-summary">{proof.summary}</p>
                         </div>
-                        <p className="proof-summary">{proof.summary}</p>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
