@@ -50,10 +50,10 @@ npm run validate:atlas
 npm run build
 ```
 
-## Automated CI, PWA Deployment & Desktop Releases
+## Automated CI & Desktop Installers
 
-- **CI & GitHub Pages PWA** (`.github/workflows/ci-pwa.yml`): Validates the 675-node graph on every PR and deploys the installable PWA automatically to GitHub Pages on push to `main`.
-- **Cross-Platform Desktop Releases** (`.github/workflows/desktop-release.yml`): Push a version tag (e.g., `git tag v0.2.0 && git push origin v0.2.0`) to build native macOS, Windows, and Linux installers automatically.
+- **CI & Security Checks** (`.github/workflows/ci.yml`): Runs `npm audit`, validates the 675-node Atlas + anti-XSS sanitizer, builds the app, and executes the Rust desktop security test suite on every push and PR (works cleanly on private repositories with no GitHub Pages required).
+- **Cross-Platform Desktop Releases** (`.github/workflows/desktop-release.yml`): Push a version tag (e.g., `git tag v0.2.0 && git push origin v0.2.0`) or trigger *Run workflow* on GitHub Actions to build standalone native **Windows (`.exe`/`.msi`)**, **macOS (`.dmg`)**, and **Linux (`.AppImage`/`.deb`)** installers along with SHA-256 checksums.
 
 ## Contributing
 

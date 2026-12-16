@@ -241,16 +241,17 @@ export const TopHud: React.FC<TopHudProps> = ({
             onClick={() => onModeChange('edit')}
           >
             <Pencil size={12} />
-            Builder
+            Edit
           </button>
           <button
             type="button"
             id="mode-recruiter-btn"
             className={`seg-btn is-gold ${mode === 'recruiter' ? 'is-active' : ''}`}
             onClick={() => onModeChange('recruiter')}
+            title="Highlight only your mastered skills to see where you stand"
           >
             <Briefcase size={12} />
-            Recruiter
+            Focus
           </button>
         </div>
 

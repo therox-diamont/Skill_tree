@@ -152,9 +152,9 @@ export const PortfolioModal: React.FC<PortfolioModalProps> = ({
       >
         <div className="modal-header">
           <div>
-            <h2 className="modal-title">{profile.displayName} — CS SKILL PORTFOLIO</h2>
+            <h2 className="modal-title">{profile.displayName} — PERSONAL CS PROGRESS</h2>
             <p style={{ fontSize: 12, color: '#94a3b8', marginTop: 3 }}>
-              {profile.headline}
+              {profile.headline} · Stored locally in your session
               {profile.githubUsername && (
                 <>
                   {' · '}

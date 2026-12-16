@@ -212,19 +212,11 @@ export const SkillInspector: React.FC<SkillInspectorProps> = ({
     const normalizedUrl = /^https?:\/\//i.test(trimmedUrl) ? trimmedUrl : `https://${trimmedUrl}`;
     let verification = draftVerification;
 
-    // Auto-check GitHub public API if not yet checked
+    // Optional metadata check via GitHub public API (never blocks private repos in your local session)
     if (!verification && parseGithubUrl(normalizedUrl).isGithub) {
       setVerifyingDraft(true);
       verification = await verifyGithubRepoUrl(normalizedUrl, profile.githubUsername);
       setVerifyingDraft(false);
-    }
-
-    if (verification?.status === 'not-found') {
-      setFormError(
-        `GitHub repository "${verification.canonicalRepo}" returned 404 (not found or private). Make the repo public or double-check the URL so recruiters can inspect it.`
-      );
-      setDraftVerification(verification);
-      return;
     }
 
     onAddProof(node.id, {
@@ -484,8 +476,8 @@ export const SkillInspector: React.FC<SkillInspectorProps> = ({
                       </>
                     ) : draftVerification.status === 'not-found' ? (
                       <>
-                        <ShieldAlert size={13} color="#fb7185" />
-                        <span>Repository not found or private (404). Public repos are required for recruiters.</span>
+                        <AlertTriangle size={13} color="#fbbf24" />
+                        <span>Not publicly visible on GitHub (private repo or typo) — still allowed in your local session.</span>
                       </>
                     ) : (
                       <>

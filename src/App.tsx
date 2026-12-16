@@ -257,7 +257,7 @@ export function App() {
       {mode === 'recruiter' && (
         <div className="recruiter-pill">
           <span>
-            Viewing <strong>{profile.displayName}</strong>’s verified CS constellation
+            Focus view — <strong>{profile.displayName}</strong>’s mastered skills · stored locally in your session
           </span>
           {profile.githubUsername && (
             <a
