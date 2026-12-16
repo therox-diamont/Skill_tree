@@ -291,6 +291,7 @@ export function App() {
           onClose={() => setPortfolioOpen(false)}
           onUpdateProfileMeta={handleUpdateProfileMeta}
           onImportProfile={(imported) => setProfile(imported)}
+          onAddProof={handleAddProof}
           onLoadDemo={() => setProfile(DEMO_PROFILE)}
           onResetBlank={() => setProfile(BLANK_PROFILE)}
           onJumpToNode={handleFocusNode}

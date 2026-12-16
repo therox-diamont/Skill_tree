@@ -1,7 +1,11 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Download,
   ExternalLink,
+  FolderSearch,
+  Loader2,
+  Monitor,
+  Plus,
   RotateCcw,
   Sparkles,
   Upload,
@@ -10,8 +14,14 @@ import {
 import { DOMAINS, getDomainColor } from '../data/domains';
 import type { ProofItem, SkillNode, UserProfile } from '../types/skill';
 import type { AtlasGraph } from '../utils/atlasLayout';
+import {
+  getDefaultScanDirectory,
+  isTauriRuntime,
+  scanLocalRepositories,
+  type ScannedLocalRepo,
+} from '../utils/desktopBridge';
+import { MAX_NODES_PER_REPO, getRepoAllocation, validateRepoLink } from '../utils/repoTrust';
 import { exportProfileJson } from '../utils/storage';
-import { MAX_NODES_PER_REPO, getRepoAllocation } from '../utils/repoTrust';
 import { GitHubIcon } from './GitHubIcon';
 
 interface PortfolioModalProps {
@@ -19,8 +29,11 @@ interface PortfolioModalProps {
   profile: UserProfile;
   mode: 'edit' | 'recruiter';
   onClose: () => void;
-  onUpdateProfileMeta: (patch: Partial<Pick<UserProfile, 'displayName' | 'githubUsername' | 'headline' | 'bio'>>) => void;
+  onUpdateProfileMeta: (
+    patch: Partial<Pick<UserProfile, 'displayName' | 'githubUsername' | 'headline' | 'bio'>>
+  ) => void;
   onImportProfile: (profile: UserProfile) => void;
+  onAddProof: (nodeId: string, proof: Omit<ProofItem, 'id' | 'addedAt'>) => void;
   onLoadDemo: () => void;
   onResetBlank: () => void;
   onJumpToNode: (nodeId: string) => void;
@@ -34,14 +47,29 @@ export const PortfolioModal: React.FC<PortfolioModalProps> = ({
   onClose,
   onUpdateProfileMeta,
   onImportProfile,
+  onAddProof,
   onLoadDemo,
   onResetBlank,
   onJumpToNode,
   onJumpToDomain,
 }) => {
-  const [activeTab, setActiveTab] = useState<'overview' | 'profile'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'desktop' | 'profile'>('overview');
   const [importError, setImportError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const isDesktop = isTauriRuntime();
+  const [scanPath, setScanPath] = useState('~/Projects');
+  const [scanning, setScanning] = useState(false);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [scannedRepos, setScannedRepos] = useState<ScannedLocalRepo[]>([]);
+
+  useEffect(() => {
+    if (isDesktop) {
+      getDefaultScanDirectory()
+        .then((dir) => setScanPath(dir))
+        .catch(() => {});
+    }
+  }, [isDesktop]);
 
   const allProofEntries = useMemo(() => {
     const entries: Array<{ node: SkillNode; proof: ProofItem }> = [];
@@ -71,6 +99,36 @@ export const PortfolioModal: React.FC<PortfolioModalProps> = ({
       }
     };
     reader.readAsText(file);
+  };
+
+  const handleRunLocalScan = async () => {
+    setScanning(true);
+    setScanError(null);
+    try {
+      const repos = await scanLocalRepositories(scanPath);
+      setScannedRepos(repos);
+    } catch (err) {
+      setScanError(err instanceof Error ? err.message : 'Failed to scan local folder.');
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const handleQuickLinkScanned = (repo: ScannedLocalRepo, skillId: string) => {
+    if (!repo.githubUrl) return;
+    const check = validateRepoLink(repo.githubUrl, skillId, profile);
+    if (!check.allowed) {
+      setScanError(check.message ?? 'Cannot link this repository.');
+      return;
+    }
+    setScanError(null);
+    onAddProof(skillId, {
+      title: repo.name,
+      url: repo.githubUrl,
+      type: 'github-repo',
+      summary: `Scanned locally (${repo.detectedStack.join(', ') || 'Git repository'}) and linked from CS Atlas Desktop.`,
+      tags: repo.detectedStack.slice(0, 4),
+    });
   };
 
   return (
@@ -125,6 +183,14 @@ export const PortfolioModal: React.FC<PortfolioModalProps> = ({
           </button>
           <button
             type="button"
+            className={`minimap-tab ${activeTab === 'desktop' ? 'is-active' : ''}`}
+            style={{ paddingBottom: 10 }}
+            onClick={() => setActiveTab('desktop')}
+          >
+            Desktop Repo Scanner
+          </button>
+          <button
+            type="button"
             className={`minimap-tab ${activeTab === 'profile' ? 'is-active' : ''}`}
             style={{ paddingBottom: 10 }}
             onClick={() => setActiveTab('profile')}
@@ -161,7 +227,13 @@ export const PortfolioModal: React.FC<PortfolioModalProps> = ({
                       >
                         <div className="domain-stat-top">
                           <span style={{ color: d.color }}>{d.shortName}</span>
-                          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#94a3b8' }}>
+                          <span
+                            style={{
+                              fontFamily: 'var(--font-mono)',
+                              fontSize: 11,
+                              color: '#94a3b8',
+                            }}
+                          >
                             {proven}/{domainNodes.length}
                           </span>
                         </div>
@@ -223,7 +295,9 @@ export const PortfolioModal: React.FC<PortfolioModalProps> = ({
                             {proof.verification?.status === 'verified' && (
                               <span className="trust-pill is-verified">Verified on GitHub</span>
                             )}
-                            <span className={`trust-pill ${alloc.isAtLimit ? 'is-capped' : 'is-quota'}`}>
+                            <span
+                              className={`trust-pill ${alloc.isAtLimit ? 'is-capped' : 'is-quota'}`}
+                            >
                               {alloc.count}/{MAX_NODES_PER_REPO} skills
                             </span>
                           </div>
@@ -234,6 +308,133 @@ export const PortfolioModal: React.FC<PortfolioModalProps> = ({
                   </div>
                 )}
               </div>
+            </>
+          )}
+
+          {activeTab === 'desktop' && (
+            <>
+              <div className="trust-rule-note">
+                <Monitor size={14} color="#38bdf8" />
+                <span>
+                  {isDesktop
+                    ? 'Running inside CS Atlas Desktop (Tauri v2). Scan a local folder to auto-detect GitHub repos & stack.'
+                    : 'This native Rust feature unlocks inside the dedicated CS Atlas Desktop App (macOS, Windows, Linux).'}
+                </span>
+              </div>
+
+              {isDesktop ? (
+                <>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <input
+                      type="text"
+                      className="field-input"
+                      value={scanPath}
+                      onChange={(e) => setScanPath(e.target.value)}
+                      placeholder="/Users/you/Projects"
+                    />
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      disabled={scanning}
+                      onClick={() => void handleRunLocalScan()}
+                    >
+                      {scanning ? (
+                        <Loader2 size={14} className="spin" />
+                      ) : (
+                        <FolderSearch size={14} />
+                      )}
+                      Scan Folder
+                    </button>
+                  </div>
+
+                  {scanError && <div className="form-error-box">{scanError}</div>}
+
+                  {scannedRepos.length > 0 && (
+                    <div className="proof-list">
+                      {scannedRepos.map((repo) => {
+                        const alloc = repo.githubUrl
+                          ? getRepoAllocation(repo.githubUrl, profile)
+                          : null;
+                        return (
+                          <div key={repo.path} className="proof-card">
+                            <div className="proof-card-top">
+                              <strong style={{ fontSize: 13 }}>{repo.name}</strong>
+                              {alloc && (
+                                <span
+                                  className={`trust-pill ${alloc.isAtLimit ? 'is-capped' : 'is-quota'}`}
+                                >
+                                  {alloc.count}/{MAX_NODES_PER_REPO} skills
+                                </span>
+                              )}
+                            </div>
+                            <span className="proof-slug">
+                              {repo.githubUrl ?? 'No GitHub origin remote detected'}
+                            </span>
+                            <div className="proof-tags" style={{ marginBottom: 8 }}>
+                              {repo.detectedStack.map((st) => (
+                                <span key={st} className="tag-chip">
+                                  {st}
+                                </span>
+                              ))}
+                            </div>
+                            {repo.githubUrl && mode === 'edit' && (
+                              <div className="conn-chips">
+                                {repo.suggestedSkillIds.map((sid) => {
+                                  const skill = graph.nodeMap[sid];
+                                  if (!skill) return null;
+                                  const alreadyLinked = alloc?.nodeIds.includes(sid);
+                                  return (
+                                    <button
+                                      key={sid}
+                                      type="button"
+                                      disabled={Boolean(alreadyLinked || alloc?.isAtLimit)}
+                                      className="conn-chip"
+                                      onClick={() => handleQuickLinkScanned(repo, sid)}
+                                    >
+                                      <Plus size={11} />
+                                      <span>
+                                        {alreadyLinked
+                                          ? `Linked: ${skill.shortName}`
+                                          : `Link to ${skill.shortName}`}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="proof-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 600, color: '#f8fafc' }}>
+                    Run CS Atlas as a Native Desktop App (Tauri v2)
+                  </div>
+                  <p className="proof-summary" style={{ marginBottom: 0 }}>
+                    The dedicated desktop app bundles the exact same 675-node Atlas into a lightweight
+                    native binary (~10 MB) and adds a Rust-powered local Git scanner that discovers your
+                    repositories, extracts GitHub remotes, and suggests matching skill nodes while
+                    enforcing the 3-skills-per-repo guardrail.
+                  </p>
+                  <div
+                    style={{
+                      padding: '9px 11px',
+                      borderRadius: 8,
+                      background: 'rgba(6,10,21,0.85)',
+                      fontFamily: 'var(--font-mono)',
+                      fontSize: 11.5,
+                      color: '#bae6fd',
+                    }}
+                  >
+                    npm run desktop:dev &nbsp;&nbsp;# launch native desktop window
+                    <br />
+                    npm run desktop:build # build .dmg / .msi / .AppImage
+                  </div>
+                </div>
+              )}
             </>
           )}
 
@@ -337,9 +538,8 @@ export const PortfolioModal: React.FC<PortfolioModalProps> = ({
                   <p style={{ color: '#fb7185', fontSize: 12, marginTop: 8 }}>{importError}</p>
                 )}
                 <p style={{ fontSize: 11.5, color: '#64748b', marginTop: 10, lineHeight: 1.5 }}>
-                  Changes save automatically to your browser’s local storage. Export your JSON
-                  anytime to version-control your skill tree progress in GitHub or share it with
-                  recruiters.
+                  Changes save automatically to local storage. Export your JSON anytime to
+                  version-control your skill tree progress in GitHub or share it with recruiters.
                 </p>
               </div>
             </>

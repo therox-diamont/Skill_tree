@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Briefcase, FolderGit2, Pencil, Search, X } from 'lucide-react';
+import { Briefcase, Download, FolderGit2, Monitor, Pencil, Search, X } from 'lucide-react';
 import { getDomainColor, getDomainLabel } from '../data/domains';
 import type { SkillNode, UserProfile } from '../types/skill';
 import type { AtlasGraph } from '../utils/atlasLayout';
+import { usePwaInstall } from '../utils/pwa';
 
 interface TopHudProps {
   graph: AtlasGraph;
@@ -30,6 +31,7 @@ export const TopHud: React.FC<TopHudProps> = ({
   const [activeIdx, setActiveIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const shellRef = useRef<HTMLDivElement | null>(null);
+  const { canInstall, isDesktopApp, triggerInstall } = usePwaInstall();
 
   // Global "/" or Cmd+K search shortcut
   useEffect(() => {
@@ -251,6 +253,28 @@ export const TopHud: React.FC<TopHudProps> = ({
             Recruiter
           </button>
         </div>
+
+        {canInstall && (
+          <button
+            type="button"
+            id="pwa-install-btn"
+            className="hud-btn"
+            onClick={() => {
+              void triggerInstall();
+            }}
+            title="Install CS Atlas as a standalone app"
+          >
+            <Download size={14} color="#34d399" />
+            <span>Install App</span>
+          </button>
+        )}
+
+        {isDesktopApp && (
+          <div className="hud-pill" style={{ padding: '0 10px', fontSize: 11, color: '#34d399' }} title="Running inside dedicated CS Atlas Desktop App">
+            <Monitor size={13} />
+            <span>Desktop</span>
+          </div>
+        )}
 
         <button
           type="button"

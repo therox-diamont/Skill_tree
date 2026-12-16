@@ -8,14 +8,18 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "validate:atlas": "node -e \"import('vite').then(async ({createServer})=>{const s=await createServer({server:{middlewareMode:true},appType:'custom'});try{await s.ssrLoadModule('/scripts/validate-atlas.ts')}finally{await s.close()}})\""
+    "validate:atlas": "node -e \"import('vite').then(async ({createServer})=>{const s=await createServer({server:{middlewareMode:true},appType:'custom'});try{await s.ssrLoadModule('/scripts/validate-atlas.ts')}finally{await s.close()}})\"",
+    "desktop:dev": "tauri dev",
+    "desktop:build": "tauri build"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
     "lucide-react": "^1.92.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
