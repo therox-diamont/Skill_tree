@@ -42,6 +42,7 @@ import {
   verifyGithubRepoUrl,
 } from '../utils/repoTrust';
 import { inferProofType, parseGithubUrl } from '../utils/storage';
+import { safeExternalHref } from '../utils/profileSanitizer';
 import { GitHubIcon } from './GitHubIcon';
 
 interface SkillInspectorProps {
@@ -587,7 +588,7 @@ export const SkillInspector: React.FC<SkillInspectorProps> = ({
                     <div key={proof.id} className="proof-card">
                       <div className="proof-card-top">
                         <a
-                          href={proof.url}
+                          href={safeExternalHref(proof.url)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="proof-card-link"

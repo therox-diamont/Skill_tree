@@ -16,11 +16,11 @@ jobs:
       matrix:
         include:
           - platform: macos-latest
-            args: ''
+            targetLabel: macos
           - platform: ubuntu-22.04
-            args: ''
+            targetLabel: linux
           - platform: windows-latest
-            args: ''
+            targetLabel: windows
 
     runs-on: ${{ matrix.platform }}
     steps:
@@ -40,6 +40,8 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
 
       - run: npm ci
+      - run: npm run validate:atlas
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
 
       - name: Build native CS Atlas Desktop installers
         uses: tauri-apps/tauri-action@v0
@@ -48,7 +50,24 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: 'CS Atlas Desktop v__VERSION__'
-          releaseBody: 'Dedicated native desktop builds for macOS (.dmg), Windows (.msi/.exe), and Linux (.AppImage/.deb).'
+          releaseBody: 'Dedicated native desktop builds for macOS (.dmg), Windows (.msi/.exe), and Linux (.AppImage/.deb). Verify binary integrity with the attached SHA-256 checksums.'
           releaseDraft: true
           prerelease: false
-          args: ${{ matrix.args }}
+
+      - name: Generate SHA-256 integrity checksums
+        shell: bash
+        run: |
+          mkdir -p checksums
+          shopt -s globstar nullglob
+          FILES=(src-tauri/target/release/bundle/**/*.{exe,msi,dmg,AppImage,deb,rpm})
+          if [ ${#FILES[@]} -gt 0 ]; then
+            sha256sum "${FILES[@]}" > "checksums/SHA256SUMS-${{ matrix.targetLabel }}.txt"
+            cat "checksums/SHA256SUMS-${{ matrix.targetLabel }}.txt"
+          fi
+
+      - name: Upload SHA-256 checksum artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sha256sums-${{ matrix.targetLabel }}
+          path: checksums/
+          if-no-files-found: ignore

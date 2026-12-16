@@ -9,6 +9,8 @@ import { ZoomControls } from './components/ZoomControls';
 import { BLANK_PROFILE, DEMO_PROFILE } from './data/demoProfile';
 import { ATLAS_GRAPH } from './data/skills';
 import type { ProofItem, SkillNode, SkillStatus, UserProfile } from './types/skill';
+import { isTauriRuntime, loadProfileNative } from './utils/desktopBridge';
+import { sanitizeUserProfile } from './utils/profileSanitizer';
 import { loadProfile, saveProfile } from './utils/storage';
 
 export function App() {
@@ -26,7 +28,19 @@ export function App() {
     h: window.innerHeight,
   });
 
-  // Persist user profile automatically
+  // Hydrate crash-safe atomic profile from OS app-data directory when running in Tauri Desktop
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    loadProfileNative()
+      .then((raw) => {
+        if (!raw) return;
+        const parsed = JSON.parse(raw) as unknown;
+        setProfile((cur) => sanitizeUserProfile(parsed, cur).profile);
+      })
+      .catch(() => {});
+  }, []);
+
+  // Persist user profile automatically (localStorage + atomic Rust disk mirror on Desktop)
   useEffect(() => {
     saveProfile(profile);
   }, [profile]);

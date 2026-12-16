@@ -21,6 +21,7 @@ import {
   type ScannedLocalRepo,
 } from '../utils/desktopBridge';
 import { MAX_NODES_PER_REPO, getRepoAllocation, validateRepoLink } from '../utils/repoTrust';
+import { safeExternalHref, sanitizeUserProfile } from '../utils/profileSanitizer';
 import { exportProfileJson } from '../utils/storage';
 import { GitHubIcon } from './GitHubIcon';
 
@@ -55,6 +56,7 @@ export const PortfolioModal: React.FC<PortfolioModalProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<'overview' | 'desktop' | 'profile'>('overview');
   const [importError, setImportError] = useState<string | null>(null);
+  const [importNotices, setImportNotices] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const isDesktop = isTauriRuntime();
@@ -85,17 +87,25 @@ export const PortfolioModal: React.FC<PortfolioModalProps> = ({
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      setImportError('Profile file is too large (max 2 MB).');
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(String(reader.result)) as UserProfile;
-        if (!parsed || typeof parsed !== 'object' || !parsed.skills) {
-          throw new Error('Invalid skill atlas JSON format.');
-        }
-        onImportProfile(parsed);
+        const parsed = JSON.parse(String(reader.result)) as unknown;
+        const result = sanitizeUserProfile(parsed, profile);
+        onImportProfile(result.profile);
         setImportError(null);
+        setImportNotices(
+          result.warnings.length > 0
+            ? result.warnings
+            : ['Profile imported and verified cleanly.']
+        );
       } catch (err) {
         setImportError(err instanceof Error ? err.message : 'Failed to parse JSON.');
+        setImportNotices([]);
       }
     };
     reader.readAsText(file);
@@ -266,7 +276,7 @@ export const PortfolioModal: React.FC<PortfolioModalProps> = ({
                         <div key={`${node.id}-${proof.id}`} className="proof-card">
                           <div className="proof-card-top">
                             <a
-                              href={proof.url}
+                              href={safeExternalHref(proof.url)}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="proof-card-link"
@@ -536,6 +546,15 @@ export const PortfolioModal: React.FC<PortfolioModalProps> = ({
                 </div>
                 {importError && (
                   <p style={{ color: '#fb7185', fontSize: 12, marginTop: 8 }}>{importError}</p>
+                )}
+                {importNotices.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginTop: 8 }}>
+                    {importNotices.map((msg, i) => (
+                      <div key={i} className="verify-banner is-ok">
+                        <span>{msg}</span>
+                      </div>
+                    ))}
+                  </div>
                 )}
                 <p style={{ fontSize: 11.5, color: '#64748b', marginTop: 10, lineHeight: 1.5 }}>
                   Changes save automatically to local storage. Export your JSON anytime to

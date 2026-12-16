@@ -1,5 +1,7 @@
 import { DEMO_PROFILE } from '../data/demoProfile';
 import type { ProofType, UserProfile } from '../types/skill';
+import { isTauriRuntime, saveProfileAtomicNative } from './desktopBridge';
+import { PROFILE_SCHEMA_VERSION, sanitizeUserProfile } from './profileSanitizer';
 
 const STORAGE_KEY = 'cs-skill-atlas.profile.v1';
 
@@ -7,27 +9,28 @@ export function loadProfile(): UserProfile {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEMO_PROFILE;
-    const parsed = JSON.parse(raw) as Partial<UserProfile>;
-    if (!parsed || typeof parsed !== 'object' || !parsed.skills) {
-      return DEMO_PROFILE;
-    }
-    return {
-      displayName: typeof parsed.displayName === 'string' ? parsed.displayName : DEMO_PROFILE.displayName,
-      githubUsername: typeof parsed.githubUsername === 'string' ? parsed.githubUsername : '',
-      headline: typeof parsed.headline === 'string' ? parsed.headline : DEMO_PROFILE.headline,
-      bio: typeof parsed.bio === 'string' ? parsed.bio : DEMO_PROFILE.bio,
-      skills: parsed.skills,
-    };
+    const parsed = JSON.parse(raw) as unknown;
+    return sanitizeUserProfile(parsed, DEMO_PROFILE).profile;
   } catch {
     return DEMO_PROFILE;
   }
 }
 
 export function saveProfile(profile: UserProfile): void {
+  const payload = JSON.stringify({
+    schemaVersion: PROFILE_SCHEMA_VERSION,
+    ...profile,
+  });
+
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+    window.localStorage.setItem(STORAGE_KEY, payload);
   } catch {
     // Ignore quota errors in private browsing
+  }
+
+  // Mirror atomically to disk when running inside the dedicated Tauri v2 Desktop App
+  if (isTauriRuntime()) {
+    void saveProfileAtomicNative(payload).catch(() => {});
   }
 }
 
@@ -42,7 +45,10 @@ export interface ParsedGithubLink {
 export function parseGithubUrl(url: string): ParsedGithubLink {
   try {
     const parsed = new URL(url.trim());
-    if (!parsed.hostname.includes('github.com')) {
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return { isGithub: false };
+    }
+    if (parsed.hostname.toLowerCase() !== 'github.com' && parsed.hostname.toLowerCase() !== 'www.github.com') {
       return { isGithub: false };
     }
     const parts = parsed.pathname.split('/').filter(Boolean);
@@ -57,9 +63,9 @@ export function parseGithubUrl(url: string): ParsedGithubLink {
     return {
       isGithub: true,
       owner,
-      repo,
+      repo: repo.replace(/\.git$/i, ''),
       kind,
-      displaySlug: `${owner}/${repo}`,
+      displaySlug: `${owner}/${repo.replace(/\.git$/i, '')}`,
     };
   } catch {
     return { isGithub: false };
@@ -76,7 +82,12 @@ export function inferProofType(url: string): ProofType {
 }
 
 export function exportProfileJson(profile: UserProfile): void {
-  const blob = new Blob([JSON.stringify(profile, null, 2)], { type: 'application/json' });
+  const versioned = {
+    schemaVersion: PROFILE_SCHEMA_VERSION,
+    exportedAt: new Date().toISOString(),
+    ...profile,
+  };
+  const blob = new Blob([JSON.stringify(versioned, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

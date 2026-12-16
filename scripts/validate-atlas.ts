@@ -1,6 +1,7 @@
 import { DEMO_PROFILE } from '../src/data/demoProfile';
 import { DOMAINS } from '../src/data/domains';
 import { ATLAS_GRAPH } from '../src/data/skills';
+import { sanitizeUserProfile } from '../src/utils/profileSanitizer';
 import { MAX_NODES_PER_REPO, buildRepoUsageMap } from '../src/utils/repoTrust';
 
 const errors: string[] = [];
@@ -64,6 +65,42 @@ for (const [repoKey, nodeIds] of Object.entries(demoUsage)) {
       `Demo repo "${repoKey}" linked to ${nodeIds.length} nodes (max ${MAX_NODES_PER_REPO}): ${nodeIds.join(', ')}`
     );
   }
+}
+
+// Security self-test: sanitizer must block javascript: XSS URLs and enforce 3-node cap on JSON import
+const adversarialProfile = {
+  displayName: 'Test',
+  githubUsername: 'valid-user',
+  headline: 'Tester',
+  bio: 'Security check',
+  skills: {
+    'cs-core': {
+      status: 'proven',
+      proofs: [
+        { id: 'x1', title: 'XSS', url: 'javascript:alert(1)', type: 'github-repo', summary: '', tags: [] },
+        { id: 'g1', title: 'R', url: 'https://github.com/org/same-repo', type: 'github-repo', summary: '', tags: [] },
+      ],
+    },
+    'web-gateway': {
+      status: 'proven',
+      proofs: [{ id: 'g2', title: 'R', url: 'https://github.com/ORG/same-repo.git', type: 'github-repo', summary: '', tags: [] }],
+    },
+    'sys-gateway': {
+      status: 'proven',
+      proofs: [{ id: 'g3', title: 'R', url: 'https://github.com/org/same-repo/', type: 'github-repo', summary: '', tags: [] }],
+    },
+    'ai-gateway': {
+      status: 'proven',
+      proofs: [{ id: 'g4', title: 'R', url: 'https://github.com/org/same-repo', type: 'github-repo', summary: '', tags: [] }],
+    },
+  },
+};
+const secCheck = sanitizeUserProfile(adversarialProfile, DEMO_PROFILE);
+if (secCheck.rejectedUnsafeUrls !== 1) {
+  errors.push(`Security self-test failed: expected 1 blocked unsafe URL, got ${secCheck.rejectedUnsafeUrls}`);
+}
+if (secCheck.rejectedOverCap !== 1) {
+  errors.push(`Security self-test failed: expected 1 blocked over-cap repo link, got ${secCheck.rejectedOverCap}`);
 }
 
 const satelliteCount = ATLAS_GRAPH.nodes.filter((n) => n.tier === 'satellite').length;

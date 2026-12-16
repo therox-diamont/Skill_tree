@@ -1,4 +1,4 @@
-name: CI & Deploy PWA
+name: CI, Security Audit & Deploy PWA
 
 on:
   push:
@@ -26,17 +26,33 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run validate:atlas
-      - run: npm run build
+      - name: Security dependency audit (high/critical)
+        run: npm audit --audit-level=high
+      - name: Validate 675-node Atlas & security sanitizer
+        run: npm run validate:atlas
+      - name: Typecheck & build PWA bundle
+        run: npm run build
       - name: Upload PWA Pages artifact
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
+  rust-desktop-security-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux Tauri test libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - name: Run Rust desktop unit & security tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
   deploy-pages:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: validate-and-build
+    needs: [validate-and-build, rust-desktop-security-tests]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
