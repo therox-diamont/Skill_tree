@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "validate:atlas": "node -e \"import('vite').then(async ({createServer})=>{const s=await createServer({server:{middlewareMode:true},appType:'custom'});try{await s.ssrLoadModule('/scripts/validate-atlas.ts')}finally{await s.close()}})\"",
+    "tauri": "tauri",
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build"
   },
