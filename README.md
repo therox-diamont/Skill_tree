@@ -3,9 +3,9 @@
 An open-source, **100% local-first** interactive **radial Computer Science skill tree** designed as a celestial Atlas. Explore **675 skills & pro-tool satellites** across 9 CS domains, connect your GitHub account to **auto-map and filter real projects**, and **prove mastery** through **1,463 hands-on challenges** and **repo-aware verification quizzes**.
 
 Runs anywhere for free:
-- **Standalone Native Desktop App (Tauri v2)** — Windows (`.exe`/`.msi`), macOS (`.dmg`), Linux (`.AppImage`/`.deb`)
-- **Installable Offline PWA** — Mobile (iOS / Android) & Desktop browsers
-- **Instant Browser Edition** — HTML5 build ready for **itch.io**
+- **Live Installable Offline PWA (Mobile iOS/Android & Web)**: **[https://therox-diamont.github.io/Skill_tree/](https://therox-diamont.github.io/Skill_tree/)**
+- **Standalone Native Desktop App (Tauri v2)**: **[Download latest Release](https://github.com/therox-diamont/Skill_tree/releases/latest)** — Windows (`.exe`/`.msi`), macOS (`.dmg`), Linux (`.AppImage`/`.deb`)
+- **Instant Browser Edition**: HTML5 build ready for **itch.io**
 
 ---
 
