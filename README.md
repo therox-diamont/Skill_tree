@@ -5,7 +5,7 @@ An open-source, **100% local-first** interactive **radial Computer Science skill
 Runs anywhere for free:
 - **Live Installable Offline PWA (Mobile iOS/Android & Web)**: **[https://therox-diamont.github.io/Skill_tree/](https://therox-diamont.github.io/Skill_tree/)**
 - **Standalone Native Desktop App (Tauri v2)**: **[Download latest Release](https://github.com/therox-diamont/Skill_tree/releases/latest)** — Windows (`.exe`/`.msi`), macOS (`.dmg`), Linux (`.AppImage`/`.deb`)
-- **Instant Browser Edition**: HTML5 build ready for **itch.io**
+- **Instant Browser & Desktop Edition (itch.io)**: **[https://therox-diamont.itch.io/cs-atlas](https://therox-diamont.itch.io/cs-atlas)**
 
 ---
 
