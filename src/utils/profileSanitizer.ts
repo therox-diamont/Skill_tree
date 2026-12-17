@@ -10,7 +10,13 @@ import { MAX_NODES_PER_REPO, getCanonicalRepoKey } from './repoTrust';
 
 export const PROFILE_SCHEMA_VERSION = 1;
 
-const VALID_STATUSES = new Set<SkillStatus>(['unexplored', 'learning', 'proficient', 'proven']);
+const VALID_STATUSES = new Set<SkillStatus>([
+  'unexplored',
+  'learning',
+  'prevalidated',
+  'proficient',
+  'proven',
+]);
 const VALID_PROOF_TYPES = new Set<ProofType>([
   'github-repo',
   'github-pr',
@@ -194,11 +200,45 @@ export function sanitizeUserProfile(
       }
     }
 
+    let cleanQuizResult: UserSkillProgress['quizResult'];
+    if (entry.quizResult && typeof entry.quizResult === 'object') {
+      const q = entry.quizResult as Record<string, unknown>;
+      if (
+        typeof q.passed === 'boolean' &&
+        typeof q.score === 'number' &&
+        typeof q.total === 'number' &&
+        Number.isFinite(q.score) &&
+        Number.isFinite(q.total) &&
+        q.total > 0 &&
+        q.total <= 20
+      ) {
+        const total = Math.floor(q.total);
+        const score = Math.max(0, Math.min(total, Math.floor(q.score)));
+        cleanQuizResult = {
+          passed: q.passed,
+          score,
+          total,
+          passThreshold:
+            typeof q.passThreshold === 'number' && Number.isFinite(q.passThreshold)
+              ? Math.max(1, Math.min(total, Math.floor(q.passThreshold)))
+              : Math.ceil(total * 0.7),
+          repoFullName:
+            typeof q.repoFullName === 'string' ? q.repoFullName.slice(0, 140) : undefined,
+          projectQuestionsCount:
+            typeof q.projectQuestionsCount === 'number' && Number.isFinite(q.projectQuestionsCount)
+              ? Math.max(0, Math.min(total, Math.floor(q.projectQuestionsCount)))
+              : undefined,
+          completedAt: clampString(q.completedAt, 24, new Date().toISOString().slice(0, 10)),
+        };
+      }
+    }
+
     cleanSkills[nodeId] = {
       status,
       notes: typeof entry.notes === 'string' ? entry.notes.slice(0, 2000) : undefined,
       proofs: cleanProofs,
       completedCriteria: cleanCriteria,
+      quizResult: cleanQuizResult,
     };
   }
 

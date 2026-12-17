@@ -66,14 +66,15 @@ export const MinimapPanel: React.FC<MinimapPanelProps> = ({
         const ny = cy + node.y * miniScale;
         const color = getDomainColor(node.domainId);
 
-        ctx.fillStyle = color;
-        ctx.globalAlpha = node.tier === 'origin' || status === 'proven' ? 1 : 0.48;
+        ctx.fillStyle = status === 'prevalidated' ? '#c084fc' : color;
+        ctx.globalAlpha =
+          node.tier === 'origin' || status === 'proven' || status === 'prevalidated' ? 1 : 0.48;
         const dotR =
           node.tier === 'origin'
             ? 3.2
             : node.tier === 'apex'
               ? 2.1
-              : status === 'proven'
+              : status === 'proven' || status === 'prevalidated'
                 ? 1.9
                 : 1.3;
         ctx.beginPath();

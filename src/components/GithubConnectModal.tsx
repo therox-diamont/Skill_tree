@@ -36,7 +36,7 @@ interface GithubConnectModalProps {
   isFirstLaunch: boolean;
   onClose: () => void;
   onDismissOnboarding: () => void;
-  onApplySync: (username: string, entries: BatchRepoLinkEntry[]) => void;
+  onApplySync: (username: string, entries: BatchRepoLinkEntry[], sessionToken?: string) => void;
 }
 
 const GRADE_STYLE: Record<RepoQualityGrade, { label: string; color: string; bg: string }> = {
@@ -194,7 +194,7 @@ export const GithubConnectModal: React.FC<GithubConnectModalProps> = ({
       }
     }
 
-    onApplySync(cleaned, entries);
+    onApplySync(cleaned, entries, token.trim() || undefined);
   };
 
   const renderRepoRow = (item: ScannedGithubRepo) => {
@@ -347,9 +347,11 @@ export const GithubConnectModal: React.FC<GithubConnectModalProps> = ({
             <div className="trust-rule-note">
               <ShieldCheck size={14} color="#34d399" />
               <span>
-                Everything stays <strong>100% local on your device</strong>. The scanner automatically
-                filters out empty repos, forks, and throwaway snippets, and enforces max{' '}
-                <strong>{MAX_NODES_PER_REPO} skills per repo</strong>.
+                Everything stays <strong>100% local on your device</strong>. Scanning filters out
+                empty repos, forks, and throwaway snippets (max{' '}
+                <strong>{MAX_NODES_PER_REPO} skills/repo</strong>) and{' '}
+                <strong>pre-validates</strong> matched nodes — pass a quick ≤10-question project &amp;
+                skill quiz to officially acquire each node.
               </span>
             </div>
 
@@ -490,7 +492,7 @@ export const GithubConnectModal: React.FC<GithubConnectModalProps> = ({
               >
                 <span style={{ fontSize: 12, color: '#94a3b8' }}>
                   <strong>{selectedRepoIds.size}</strong> repo{selectedRepoIds.size === 1 ? '' : 's'} →{' '}
-                  <strong style={{ color: '#facc15' }}>{totalSelectedLinks}</strong> skill link
+                  <strong style={{ color: '#c084fc' }}>{totalSelectedLinks}</strong> pre-validated skill
                   {totalSelectedLinks === 1 ? '' : 's'}
                 </span>
                 <div style={{ display: 'flex', gap: 8 }}>
@@ -512,7 +514,7 @@ export const GithubConnectModal: React.FC<GithubConnectModalProps> = ({
                     onClick={handleConfirmSync}
                   >
                     <Sparkles size={14} />
-                    Apply to My Atlas
+                    Pre-Validate in Atlas
                   </button>
                 </div>
               </div>

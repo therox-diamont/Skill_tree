@@ -21,7 +21,7 @@ interface AtlasCanvasProps {
   graph: AtlasGraph;
   profile: UserProfile;
   selectedNodeId: string | null;
-  statusFilter: 'all' | 'proven' | 'learning';
+  statusFilter: 'all' | 'proven' | 'prevalidated' | 'learning';
   highlightProvenOnly: boolean;
   onSelectNode: (nodeId: string | null) => void;
   onCameraChange?: (cam: CameraState, viewportWidth: number, viewportHeight: number) => void;
@@ -65,6 +65,7 @@ const STARS = generateStars(560);
 const STATUS_LABELS: Record<SkillStatus, { label: string; color: string }> = {
   unexplored: { label: 'Unexplored', color: '#64748b' },
   learning: { label: 'Learning', color: '#fbbf24' },
+  prevalidated: { label: 'Pre-Validated · Quiz Pending', color: '#c084fc' },
   proficient: { label: 'Proficient', color: '#38bdf8' },
   proven: { label: 'Proven', color: '#34d399' },
 };
@@ -427,6 +428,7 @@ export const AtlasCanvas: React.FC<AtlasCanvasProps> = ({
 
         let dimFactor = 1;
         if (filter === 'proven' && status !== 'proven') dimFactor = 0.2;
+        if (filter === 'prevalidated' && status !== 'prevalidated') dimFactor = 0.2;
         if (filter === 'learning' && status !== 'learning') dimFactor = 0.2;
         if (provenOnly && status !== 'proven' && node.tier !== 'origin') dimFactor = 0.18;
         if (focusId && !isInFocusPath && !isDirectChild && !isSynergyPeer && !isSelected) {
@@ -465,11 +467,15 @@ export const AtlasCanvas: React.FC<AtlasCanvasProps> = ({
           continue;
         }
 
-        // Glow bloom for Proven / Selected / Hovered
-        if (status === 'proven' || isHovered || isSelected) {
-          const glowR = r * (isSelected || isHovered ? 3.2 : 2.5);
+        // Glow bloom for Proven / Pre-Validated / Selected / Hovered
+        if (status === 'proven' || status === 'prevalidated' || isHovered || isSelected) {
+          const glowR = r * (isSelected || isHovered ? 3.2 : status === 'prevalidated' ? 2.7 : 2.5);
           const grad = ctx.createRadialGradient(node.x, node.y, r * 0.25, node.x, node.y, glowR);
-          grad.addColorStop(0, hexToRgba(color, status === 'proven' ? 0.55 : 0.4));
+          const glowHex = status === 'prevalidated' ? '#c084fc' : color;
+          grad.addColorStop(
+            0,
+            hexToRgba(glowHex, status === 'proven' ? 0.55 : status === 'prevalidated' ? 0.46 : 0.4)
+          );
           grad.addColorStop(1, 'rgba(0,0,0,0)');
           ctx.fillStyle = grad;
           ctx.beginPath();
@@ -480,6 +486,8 @@ export const AtlasCanvas: React.FC<AtlasCanvasProps> = ({
         // Shape fill (diamond gem for Pro Tool satellites, circle for CS skill & subskill nodes)
         if (status === 'proven') {
           ctx.fillStyle = color;
+        } else if (status === 'prevalidated') {
+          ctx.fillStyle = 'rgba(192, 132, 252, 0.38)';
         } else if (status === 'proficient') {
           ctx.fillStyle = hexToRgba(color, 0.45);
         } else if (status === 'learning') {
@@ -501,29 +509,41 @@ export const AtlasCanvas: React.FC<AtlasCanvasProps> = ({
         ctx.strokeStyle =
           status === 'proven'
             ? '#f8fafc'
-            : status === 'learning'
-              ? '#fbbf24'
-              : hexToRgba(
-                  color,
-                  node.tier === 'apex' || node.tier === 'gateway'
-                    ? 0.92
-                    : node.tier === 'satellite'
-                      ? 0.55
-                      : 0.68
-                );
+            : status === 'prevalidated'
+              ? '#c084fc'
+              : status === 'learning'
+                ? '#fbbf24'
+                : hexToRgba(
+                    color,
+                    node.tier === 'apex' || node.tier === 'gateway'
+                      ? 0.92
+                      : node.tier === 'satellite'
+                        ? 0.55
+                        : 0.68
+                  );
         ctx.lineWidth =
           isSelected || isHovered
             ? Math.max(2, 2.3 / cam.scale)
-            : node.tier === 'apex'
-              ? 2
-              : node.tier === 'satellite'
-                ? 1.15
-                : 1.5;
+            : status === 'prevalidated'
+              ? 1.9
+              : node.tier === 'apex'
+                ? 2
+                : node.tier === 'satellite'
+                  ? 1.15
+                  : 1.5;
         ctx.stroke();
 
         // Inner dot or Apex outer ring
-        if ((status === 'proficient' || status === 'learning') && node.tier !== 'satellite') {
-          ctx.fillStyle = status === 'learning' ? '#fbbf24' : '#f8fafc';
+        if (
+          (status === 'proficient' || status === 'learning' || status === 'prevalidated') &&
+          node.tier !== 'satellite'
+        ) {
+          ctx.fillStyle =
+            status === 'prevalidated'
+              ? '#e9d5ff'
+              : status === 'learning'
+                ? '#fbbf24'
+                : '#f8fafc';
           ctx.beginPath();
           ctx.arc(node.x, node.y, r * 0.38, 0, Math.PI * 2);
           ctx.fill();
@@ -535,8 +555,18 @@ export const AtlasCanvas: React.FC<AtlasCanvasProps> = ({
           ctx.stroke();
         }
 
-        // Golden Verified Proof Beacon Ring
-        if (proofCount > 0) {
+        // Pre-Validated Pulsing Dashed Verification Ring (awaiting quiz) vs Golden Verified Proof Ring
+        if (status === 'prevalidated') {
+          ctx.save();
+          ctx.strokeStyle = '#c084fc';
+          ctx.lineWidth = 1.7;
+          ctx.setLineDash([4.5, 3.5]);
+          ctx.lineDashOffset = -timeSec * 10;
+          ctx.beginPath();
+          ctx.arc(node.x, node.y, r + 5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        } else if (proofCount > 0) {
           ctx.strokeStyle = '#facc15';
           ctx.lineWidth = 1.6;
           ctx.beginPath();

@@ -63,11 +63,13 @@ interface SkillInspectorProps {
     verification: ProofVerification
   ) => void;
   onRemoveProof: (nodeId: string, proofId: string) => void;
+  onStartQuiz: (nodeId: string) => void;
 }
 
 const STATUS_OPTIONS: Array<{ value: SkillStatus; label: string; color: string }> = [
   { value: 'unexplored', label: 'Unexplored', color: '#64748b' },
   { value: 'learning', label: 'Learning', color: '#fbbf24' },
+  { value: 'prevalidated', label: 'Pre-Validated', color: '#c084fc' },
   { value: 'proficient', label: 'Proficient', color: '#38bdf8' },
   { value: 'proven', label: 'Proven', color: '#34d399' },
 ];
@@ -107,6 +109,7 @@ export const SkillInspector: React.FC<SkillInspectorProps> = ({
   onAddProof,
   onUpdateProofVerification,
   onRemoveProof,
+  onStartQuiz,
 }) => {
   const [activeTab, setActiveTab] = useState<'overview' | 'challenges'>('overview');
   const [selectedChallengeIdx, setSelectedChallengeIdx] = useState(0);
@@ -320,6 +323,83 @@ export const SkillInspector: React.FC<SkillInspectorProps> = ({
       {/* ===================================================================== */}
       {activeTab === 'overview' && (
         <div className="inspector-body">
+          {/* Skill Verification Quiz Card (Pre-Validated → Proven) */}
+          <section
+            className={`quiz-inspector-card ${
+              progress.status === 'prevalidated'
+                ? 'is-pending'
+                : progress.quizResult?.passed
+                  ? 'is-verified'
+                  : ''
+            }`}
+          >
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+              <div>
+                <div
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.07em',
+                    color:
+                      progress.status === 'prevalidated'
+                        ? '#d8b4fe'
+                        : progress.quizResult?.passed
+                          ? '#34d399'
+                          : '#94a3b8',
+                    marginBottom: 4,
+                  }}
+                >
+                  {progress.status === 'prevalidated' ? (
+                    <>
+                      <Sparkles size={12} color="#c084fc" /> Pre-Validated · Verification Required
+                    </>
+                  ) : progress.quizResult?.passed ? (
+                    <>
+                      <ShieldCheck size={12} color="#34d399" /> Quiz Verified ({progress.quizResult.score}/{progress.quizResult.total})
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck size={12} color="#38bdf8" /> Skill Verification Quiz
+                    </>
+                  )}
+                </div>
+
+                <p style={{ margin: 0, fontSize: 12, color: '#cbd5e1', lineHeight: 1.45 }}>
+                  {progress.status === 'prevalidated'
+                    ? 'Your linked GitHub repo pre-validated this node. Pass a short ≤10-question test on your project code & core concepts to mark it Proven.'
+                    : progress.quizResult?.passed
+                      ? `Passed on ${progress.quizResult.completedAt}${
+                          progress.quizResult.repoFullName
+                            ? ` using ${progress.quizResult.repoFullName}`
+                            : ''
+                        }.`
+                      : 'Take a quick ≤10-question project & CS mastery check to verify and unlock this skill.'}
+                </p>
+              </div>
+            </div>
+
+            {mode === 'edit' && (
+              <button
+                type="button"
+                id="start-skill-quiz-btn"
+                className={progress.status === 'prevalidated' ? 'btn-primary' : 'btn-secondary'}
+                style={{ width: '100%', justifyContent: 'center', marginTop: 10 }}
+                onClick={() => onStartQuiz(node.id)}
+              >
+                <Sparkles size={13} />
+                {progress.status === 'prevalidated'
+                  ? 'Start Verification Quiz (≤10 Qs)'
+                  : progress.quizResult?.passed
+                    ? 'Retake Verification Quiz'
+                    : 'Verify Skill with Quiz'}
+              </button>
+            )}
+          </section>
+
           {/* Status Selector */}
           <section>
             <div className="inspector-section-label">

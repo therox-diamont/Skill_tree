@@ -3,6 +3,13 @@ import { DOMAINS } from '../src/data/domains';
 import { ATLAS_GRAPH } from '../src/data/skills';
 import { analyzeRepoQuality, suggestSkillsForRepo } from '../src/utils/githubScanner';
 import { sanitizeUserProfile } from '../src/utils/profileSanitizer';
+import {
+  MAX_QUIZ_QUESTIONS,
+  buildProjectQuestions,
+  buildSkillConceptQuestions,
+  extractSymbolsFromSource,
+  parseManifestDetails,
+} from '../src/utils/repoQuizEngine';
 import { MAX_NODES_PER_REPO, buildRepoUsageMap } from '../src/utils/repoTrust';
 
 const errors: string[] = [];
@@ -146,6 +153,50 @@ if (solidQuality.grade !== 'solid') {
 const matched = suggestSkillsForRepo(solidRepo, ['Cargo.toml', 'src', 'tests', '.github'], ATLAS_GRAPH);
 if (matched.skillIds.length === 0 || matched.skillIds.length > MAX_NODES_PER_REPO) {
   errors.push(`Scanner self-test failed: invalid matched skill count ${matched.skillIds.length}`);
+}
+
+// Quiz engine self-test: symbol extraction, manifest parsing, project + skill questions <= 10
+const extracted = extractSymbolsFromSource(
+  'export function computeRaftVote() {}\nexport class LedgerStore {}',
+  'src/consensus.ts'
+);
+if (!extracted.includes('computeRaftVote') || !extracted.includes('LedgerStore')) {
+  errors.push(`Quiz self-test failed: expected symbols computeRaftVote & LedgerStore, got ${extracted.join(',')}`);
+}
+const parsedManifest = parseManifestDetails(
+  'package.json',
+  JSON.stringify({ dependencies: { react: '^19.0.0', 'lucide-react': '^1.0.0' }, scripts: { build: 'vite build' } })
+);
+if (!parsedManifest.dependencies.includes('react') || !parsedManifest.scripts.includes('build')) {
+  errors.push('Quiz self-test failed: package.json manifest parsing failed');
+}
+const projQs = buildProjectQuestions({
+  fullName: 'dev/raft-engine-rust',
+  defaultBranch: 'main',
+  description: 'Raft engine',
+  languages: [{ name: 'Rust', pct: 92 }],
+  totalFiles: 28,
+  directories: ['src/consensus', 'tests'],
+  rootFiles: ['Cargo.toml', 'README.md'],
+  manifestFile: 'Cargo.toml',
+  dependencies: ['tokio', 'serde'],
+  scripts: [],
+  workflowFiles: ['ci.yml'],
+  readmeHeadings: ['Consensus Architecture'],
+  inspectedSourceFiles: [{ path: 'src/consensus/raft.rs', symbols: ['RaftNode', 'append_entries'] }],
+  inspectionMode: 'deep',
+});
+const conceptQs = buildSkillConceptQuestions(ATLAS_GRAPH.nodeMap['cloud-consensus'], ATLAS_GRAPH, 5);
+const totalQuizQs = projQs.length + conceptQs.length;
+if (projQs.length < 3 || conceptQs.length < 4 || totalQuizQs > MAX_QUIZ_QUESTIONS) {
+  errors.push(
+    `Quiz self-test failed: unexpected question counts (project=${projQs.length}, concept=${conceptQs.length})`
+  );
+}
+for (const q of [...projQs, ...conceptQs]) {
+  if (q.choices.length !== 4 || q.correctIndex < 0 || q.correctIndex > 3) {
+    errors.push(`Quiz self-test failed: malformed choices on question ${q.id}`);
+  }
 }
 
 const satelliteCount = ATLAS_GRAPH.nodes.filter((n) => n.tier === 'satellite').length;

@@ -10,9 +10,9 @@ interface TopHudProps {
   graph: AtlasGraph;
   profile: UserProfile;
   mode: 'edit' | 'recruiter';
-  statusFilter: 'all' | 'proven' | 'learning';
+  statusFilter: 'all' | 'proven' | 'prevalidated' | 'learning';
   onModeChange: (mode: 'edit' | 'recruiter') => void;
-  onStatusFilterChange: (filter: 'all' | 'proven' | 'learning') => void;
+  onStatusFilterChange: (filter: 'all' | 'proven' | 'prevalidated' | 'learning') => void;
   onSelectSearchNode: (node: SkillNode) => void;
   onOpenGithubConnect: () => void;
   onOpenPortfolio: () => void;
@@ -83,14 +83,17 @@ export const TopHud: React.FC<TopHudProps> = ({
 
   const stats = useMemo(() => {
     let proven = 0;
+    let pending = 0;
     let totalProofs = 0;
     for (const node of graph.nodes) {
       const entry = profile.skills[node.id];
       if (entry?.status === 'proven') proven += 1;
+      else if (entry?.status === 'prevalidated') pending += 1;
       totalProofs += entry?.proofs?.length ?? 0;
     }
     return {
       proven,
+      pending,
       total: graph.nodes.length,
       totalProofs,
       pct: Math.round((proven / graph.nodes.length) * 100),
@@ -191,6 +194,11 @@ export const TopHud: React.FC<TopHudProps> = ({
                           Proven
                         </span>
                       )}
+                      {status === 'prevalidated' && (
+                        <span className="tag-chip" style={{ color: '#c084fc' }}>
+                          Quiz Pending
+                        </span>
+                      )}
                     </button>
                   );
                 })
@@ -216,6 +224,20 @@ export const TopHud: React.FC<TopHudProps> = ({
             onClick={() => onStatusFilterChange('proven')}
           >
             Proven
+          </button>
+          <button
+            type="button"
+            id="filter-pending-btn"
+            className={`seg-btn ${statusFilter === 'prevalidated' ? 'is-active' : ''}`}
+            style={
+              stats.pending > 0 && statusFilter !== 'prevalidated'
+                ? { color: '#d8b4fe' }
+                : undefined
+            }
+            onClick={() => onStatusFilterChange('prevalidated')}
+            title="Show skills pre-validated via GitHub awaiting Verification Quiz"
+          >
+            Pending{stats.pending > 0 ? ` (${stats.pending})` : ''}
           </button>
           <button
             type="button"

@@ -21,7 +21,12 @@ export type SkillTier =
   | 'apex'
   | 'satellite';
 
-export type SkillStatus = 'unexplored' | 'learning' | 'proficient' | 'proven';
+export type SkillStatus =
+  | 'unexplored'
+  | 'learning'
+  | 'prevalidated'
+  | 'proficient'
+  | 'proven';
 
 export type ProofType = 'github-repo' | 'github-pr' | 'live-demo' | 'article' | 'certificate';
 
@@ -141,12 +146,24 @@ export interface SkillEdge {
   kind: 'primary' | 'ring' | 'synergy' | 'satellite';
 }
 
+export interface SkillQuizAttempt {
+  passed: boolean;
+  score: number;
+  total: number;
+  passThreshold: number;
+  repoFullName?: string;
+  projectQuestionsCount?: number;
+  completedAt: string;
+}
+
 export interface UserSkillProgress {
   status: SkillStatus;
   notes?: string;
   proofs: ProofItem[];
   /** Tracks checked acceptance criteria per challengeId, e.g. { "ch-1": [0, 2] } */
   completedCriteria?: Record<string, number[]>;
+  /** Latest skill verification quiz result (from repo + concept verification) */
+  quizResult?: SkillQuizAttempt;
 }
 
 export interface UserProfile {

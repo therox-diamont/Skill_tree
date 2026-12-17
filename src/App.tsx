@@ -1,15 +1,22 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AtlasCanvas, type AtlasCanvasHandle, type CameraState } from './components/AtlasCanvas';
 import { GitHubIcon } from './components/GitHubIcon';
 import { GithubConnectModal, type BatchRepoLinkEntry } from './components/GithubConnectModal';
 import { MinimapPanel } from './components/MinimapPanel';
 import { PortfolioModal } from './components/PortfolioModal';
 import { SkillInspector } from './components/SkillInspector';
+import { SkillQuizModal } from './components/SkillQuizModal';
 import { TopHud } from './components/TopHud';
 import { ZoomControls } from './components/ZoomControls';
 import { BLANK_PROFILE, DEMO_PROFILE } from './data/demoProfile';
 import { ATLAS_GRAPH } from './data/skills';
-import type { ProofItem, SkillNode, SkillStatus, UserProfile } from './types/skill';
+import type {
+  ProofItem,
+  SkillNode,
+  SkillQuizAttempt,
+  SkillStatus,
+  UserProfile,
+} from './types/skill';
 import { isTauriRuntime, loadProfileNative } from './utils/desktopBridge';
 import { sanitizeUserProfile } from './utils/profileSanitizer';
 import { loadProfile, saveProfile } from './utils/storage';
@@ -18,8 +25,12 @@ export function App() {
   const [profile, setProfile] = useState<UserProfile>(() => loadProfile());
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [mode, setMode] = useState<'edit' | 'recruiter'>('edit');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'proven' | 'learning'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'proven' | 'prevalidated' | 'learning'>(
+    'all'
+  );
   const [portfolioOpen, setPortfolioOpen] = useState(false);
+  const [quizNodeId, setQuizNodeId] = useState<string | null>(null);
+  const [githubSessionToken, setGithubSessionToken] = useState<string>('');
   const [githubModalOpen, setGithubModalOpen] = useState<boolean>(() => {
     const initial = loadProfile();
     const totalProofs = Object.values(initial.skills).reduce(
@@ -137,7 +148,7 @@ export function App() {
           ...prev.skills,
           [nodeId]: {
             ...existing,
-            status: 'proven',
+            status: existing.status === 'proven' ? 'proven' : 'prevalidated',
             proofs: [newProof, ...existing.proofs],
           },
         },
@@ -219,7 +230,10 @@ export function App() {
   );
 
   const handleApplyGithubSync = useCallback(
-    (username: string, entries: BatchRepoLinkEntry[]) => {
+    (username: string, entries: BatchRepoLinkEntry[], sessionToken?: string) => {
+      if (sessionToken) {
+        setGithubSessionToken(sessionToken);
+      }
       const today = new Date().toISOString().slice(0, 10);
       setProfile((prev) => {
         const nextSkills = { ...prev.skills };
@@ -232,7 +246,8 @@ export function App() {
           };
           nextSkills[entry.nodeId] = {
             ...existing,
-            status: 'proven',
+            // Pre-validate synced skills until the user passes the Verification Quiz
+            status: existing.status === 'proven' ? 'proven' : 'prevalidated',
             proofs: [newProof, ...existing.proofs],
           };
         });
@@ -246,9 +261,29 @@ export function App() {
         };
       });
       setGithubModalOpen(false);
+      if (entries.length > 0) {
+        handleFocusNode(entries[0].nodeId);
+      }
     },
-    []
+    [handleFocusNode]
   );
+
+  const handleCompleteQuiz = useCallback((nodeId: string, attempt: SkillQuizAttempt) => {
+    setProfile((prev) => {
+      const existing = prev.skills[nodeId] ?? { status: 'unexplored', proofs: [] };
+      return {
+        ...prev,
+        skills: {
+          ...prev.skills,
+          [nodeId]: {
+            ...existing,
+            status: attempt.passed ? 'proven' : existing.status,
+            quizResult: attempt,
+          },
+        },
+      };
+    });
+  }, []);
 
   const handleDismissOnboarding = useCallback(() => {
     setProfile((prev) => ({ ...prev, onboardingDismissed: true }));
@@ -259,6 +294,19 @@ export function App() {
   const selectedProgress = selectedNode
     ? profile.skills[selectedNode.id] ?? { status: 'unexplored', proofs: [] }
     : null;
+
+  const quizNode = quizNodeId ? ATLAS_GRAPH.nodeMap[quizNodeId] ?? null : null;
+  const quizProofs = quizNode ? profile.skills[quizNode.id]?.proofs ?? [] : [];
+
+  const nextPendingNode = useMemo(() => {
+    for (const node of ATLAS_GRAPH.nodes) {
+      if (node.id === quizNodeId) continue;
+      if (profile.skills[node.id]?.status === 'prevalidated') {
+        return node;
+      }
+    }
+    return null;
+  }, [profile.skills, quizNodeId]);
 
   return (
     <main className="atlas-app">
@@ -341,6 +389,25 @@ export function App() {
           onAddProof={handleAddProof}
           onUpdateProofVerification={handleUpdateProofVerification}
           onRemoveProof={handleRemoveProof}
+          onStartQuiz={(id) => setQuizNodeId(id)}
+        />
+      )}
+
+      {quizNode && (
+        <SkillQuizModal
+          key={quizNode.id}
+          node={quizNode}
+          graph={ATLAS_GRAPH}
+          proofs={quizProofs}
+          sessionToken={githubSessionToken}
+          onSessionTokenChange={setGithubSessionToken}
+          nextPendingNode={nextPendingNode}
+          onSelectNextPending={(nextId) => {
+            handleFocusNode(nextId);
+            setQuizNodeId(nextId);
+          }}
+          onCompleteQuiz={handleCompleteQuiz}
+          onClose={() => setQuizNodeId(null)}
         />
       )}
 
