@@ -4,6 +4,7 @@ import { getDomainColor, getDomainLabel } from '../data/domains';
 import type { SkillNode, UserProfile } from '../types/skill';
 import type { AtlasGraph } from '../utils/atlasLayout';
 import { usePwaInstall } from '../utils/pwa';
+import { GitHubIcon } from './GitHubIcon';
 
 interface TopHudProps {
   graph: AtlasGraph;
@@ -13,6 +14,7 @@ interface TopHudProps {
   onModeChange: (mode: 'edit' | 'recruiter') => void;
   onStatusFilterChange: (filter: 'all' | 'proven' | 'learning') => void;
   onSelectSearchNode: (node: SkillNode) => void;
+  onOpenGithubConnect: () => void;
   onOpenPortfolio: () => void;
 }
 
@@ -24,6 +26,7 @@ export const TopHud: React.FC<TopHudProps> = ({
   onModeChange,
   onStatusFilterChange,
   onSelectSearchNode,
+  onOpenGithubConnect,
   onOpenPortfolio,
 }) => {
   const [query, setQuery] = useState('');
@@ -276,6 +279,17 @@ export const TopHud: React.FC<TopHudProps> = ({
             <span>Desktop</span>
           </div>
         )}
+
+        <button
+          type="button"
+          id="connect-github-btn"
+          className="hud-btn"
+          onClick={onOpenGithubConnect}
+          title="Connect your GitHub account and auto-map repositories to your Atlas"
+        >
+          <GitHubIcon size={14} color={profile.githubUsername ? '#34d399' : '#38bdf8'} />
+          <span>{profile.githubUsername ? `@${profile.githubUsername}` : 'Connect GitHub'}</span>
+        </button>
 
         <button
           type="button"

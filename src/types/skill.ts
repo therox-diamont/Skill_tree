@@ -154,5 +154,6 @@ export interface UserProfile {
   githubUsername: string;
   headline: string;
   bio: string;
+  onboardingDismissed?: boolean;
   skills: Record<string, UserSkillProgress>;
 }

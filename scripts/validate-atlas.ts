@@ -1,6 +1,7 @@
 import { DEMO_PROFILE } from '../src/data/demoProfile';
 import { DOMAINS } from '../src/data/domains';
 import { ATLAS_GRAPH } from '../src/data/skills';
+import { analyzeRepoQuality, suggestSkillsForRepo } from '../src/utils/githubScanner';
 import { sanitizeUserProfile } from '../src/utils/profileSanitizer';
 import { MAX_NODES_PER_REPO, buildRepoUsageMap } from '../src/utils/repoTrust';
 
@@ -101,6 +102,50 @@ if (secCheck.rejectedUnsafeUrls !== 1) {
 }
 if (secCheck.rejectedOverCap !== 1) {
   errors.push(`Security self-test failed: expected 1 blocked over-cap repo link, got ${secCheck.rejectedOverCap}`);
+}
+
+// Scanner quality self-test: toy/empty/fork repos flagged as low-signal, real repos classified solid
+const toyQuality = analyzeRepoQuality(
+  {
+    id: 1,
+    name: 'hello-world',
+    full_name: 'dev/hello-world',
+    html_url: 'https://github.com/dev/hello-world',
+    description: null,
+    language: null,
+    fork: false,
+    size: 4,
+    stargazers_count: 0,
+    created_at: '2026-12-10T10:00:00Z',
+    pushed_at: '2026-12-10T10:05:00Z',
+  },
+  ['README.md']
+);
+if (toyQuality.grade !== 'low-signal') {
+  errors.push(`Scanner self-test failed: expected toy repo to be low-signal, got ${toyQuality.grade}`);
+}
+
+const solidRepo = {
+  id: 2,
+  name: 'raft-engine-rust',
+  full_name: 'dev/raft-engine-rust',
+  html_url: 'https://github.com/dev/raft-engine-rust',
+  description: 'Fault-tolerant Raft consensus engine with deterministic simulation tests',
+  language: 'Rust',
+  topics: ['raft', 'distributed-systems', 'rust'],
+  fork: false,
+  size: 420,
+  stargazers_count: 5,
+  created_at: '2026-10-01T10:00:00Z',
+  pushed_at: '2026-12-10T10:00:00Z',
+};
+const solidQuality = analyzeRepoQuality(solidRepo, ['Cargo.toml', 'src', 'tests', '.github', 'README.md']);
+if (solidQuality.grade !== 'solid') {
+  errors.push(`Scanner self-test failed: expected real Rust Raft repo to be solid, got ${solidQuality.grade}`);
+}
+const matched = suggestSkillsForRepo(solidRepo, ['Cargo.toml', 'src', 'tests', '.github'], ATLAS_GRAPH);
+if (matched.skillIds.length === 0 || matched.skillIds.length > MAX_NODES_PER_REPO) {
+  errors.push(`Scanner self-test failed: invalid matched skill count ${matched.skillIds.length}`);
 }
 
 const satelliteCount = ATLAS_GRAPH.nodes.filter((n) => n.tier === 'satellite').length;

@@ -1,14 +1,15 @@
 import type { UserProfile } from '../types/skill';
 
 export const BLANK_PROFILE: UserProfile = {
-  displayName: 'Your Name',
+  displayName: 'My CS Atlas',
   githubUsername: '',
-  headline: 'Computer Science Engineer',
-  bio: 'Mapping my Computer Science career with verifiable GitHub projects and engineering proof.',
+  headline: 'Personal Computer Science Map',
+  bio: 'Tracking my real Computer Science skills and hands-on engineering projects locally.',
+  onboardingDismissed: false,
   skills: {
     'cs-core': {
       status: 'proven',
-      notes: 'Starting point of the CS Skill Atlas.',
+      notes: 'Starting point of your Computer Science Atlas.',
       proofs: [],
     },
   },

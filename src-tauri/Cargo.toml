@@ -1,6 +1,6 @@
 [package]
 name = "cs-atlas-desktop"
-version = "0.2.0"
+version = "0.3.0"
 description = "CS Atlas — Dedicated Desktop Computer Science Skill Tree"
 authors = ["therox-diamont"]
 edition = "2021"

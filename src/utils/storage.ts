@@ -1,18 +1,18 @@
-import { DEMO_PROFILE } from '../data/demoProfile';
+import { BLANK_PROFILE } from '../data/demoProfile';
 import type { ProofType, UserProfile } from '../types/skill';
 import { isTauriRuntime, saveProfileAtomicNative } from './desktopBridge';
 import { PROFILE_SCHEMA_VERSION, sanitizeUserProfile } from './profileSanitizer';
 
-const STORAGE_KEY = 'cs-skill-atlas.profile.v1';
+const STORAGE_KEY = 'cs-skill-atlas.profile.v2';
 
 export function loadProfile(): UserProfile {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEMO_PROFILE;
+    if (!raw) return BLANK_PROFILE;
     const parsed = JSON.parse(raw) as unknown;
-    return sanitizeUserProfile(parsed, DEMO_PROFILE).profile;
+    return sanitizeUserProfile(parsed, BLANK_PROFILE).profile;
   } catch {
-    return DEMO_PROFILE;
+    return BLANK_PROFILE;
   }
 }
 

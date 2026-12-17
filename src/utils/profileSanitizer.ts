@@ -219,6 +219,10 @@ export function sanitizeUserProfile(
       githubUsername: sanitizeGithubUsername(obj.githubUsername),
       headline: clampString(obj.headline, 140, fallback.headline),
       bio: clampString(obj.bio, 500, fallback.bio),
+      onboardingDismissed:
+        typeof obj.onboardingDismissed === 'boolean'
+          ? obj.onboardingDismissed
+          : fallback.onboardingDismissed,
       skills: cleanSkills,
     },
     warnings,

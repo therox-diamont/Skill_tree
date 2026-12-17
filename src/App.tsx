@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AtlasCanvas, type AtlasCanvasHandle, type CameraState } from './components/AtlasCanvas';
 import { GitHubIcon } from './components/GitHubIcon';
+import { GithubConnectModal, type BatchRepoLinkEntry } from './components/GithubConnectModal';
 import { MinimapPanel } from './components/MinimapPanel';
 import { PortfolioModal } from './components/PortfolioModal';
 import { SkillInspector } from './components/SkillInspector';
@@ -19,6 +20,14 @@ export function App() {
   const [mode, setMode] = useState<'edit' | 'recruiter'>('edit');
   const [statusFilter, setStatusFilter] = useState<'all' | 'proven' | 'learning'>('all');
   const [portfolioOpen, setPortfolioOpen] = useState(false);
+  const [githubModalOpen, setGithubModalOpen] = useState<boolean>(() => {
+    const initial = loadProfile();
+    const totalProofs = Object.values(initial.skills).reduce(
+      (sum, entry) => sum + (entry.proofs?.length ?? 0),
+      0
+    );
+    return !initial.githubUsername && totalProofs === 0 && !initial.onboardingDismissed;
+  });
   const [zoomDisplay, setZoomDisplay] = useState(0.42);
 
   const canvasHandleRef = useRef<AtlasCanvasHandle | null>(null);
@@ -209,6 +218,43 @@ export function App() {
     []
   );
 
+  const handleApplyGithubSync = useCallback(
+    (username: string, entries: BatchRepoLinkEntry[]) => {
+      const today = new Date().toISOString().slice(0, 10);
+      setProfile((prev) => {
+        const nextSkills = { ...prev.skills };
+        entries.forEach((entry, idx) => {
+          const existing = nextSkills[entry.nodeId] ?? { status: 'unexplored', proofs: [] };
+          const newProof: ProofItem = {
+            ...entry.proof,
+            id: `gh-sync-${Date.now()}-${idx}`,
+            addedAt: today,
+          };
+          nextSkills[entry.nodeId] = {
+            ...existing,
+            status: 'proven',
+            proofs: [newProof, ...existing.proofs],
+          };
+        });
+        return {
+          ...prev,
+          displayName:
+            prev.displayName === 'My CS Atlas' && username ? username : prev.displayName,
+          githubUsername: username,
+          onboardingDismissed: true,
+          skills: nextSkills,
+        };
+      });
+      setGithubModalOpen(false);
+    },
+    []
+  );
+
+  const handleDismissOnboarding = useCallback(() => {
+    setProfile((prev) => ({ ...prev, onboardingDismissed: true }));
+    setGithubModalOpen(false);
+  }, []);
+
   const selectedNode = selectedNodeId ? ATLAS_GRAPH.nodeMap[selectedNodeId] ?? null : null;
   const selectedProgress = selectedNode
     ? profile.skills[selectedNode.id] ?? { status: 'unexplored', proofs: [] }
@@ -235,6 +281,7 @@ export function App() {
         onModeChange={setMode}
         onStatusFilterChange={setStatusFilter}
         onSelectSearchNode={handleSelectSearchNode}
+        onOpenGithubConnect={() => setGithubModalOpen(true)}
         onOpenPortfolio={() => setPortfolioOpen(true)}
       />
 
@@ -297,6 +344,17 @@ export function App() {
         />
       )}
 
+      {githubModalOpen && (
+        <GithubConnectModal
+          graph={ATLAS_GRAPH}
+          profile={profile}
+          isFirstLaunch={!profile.onboardingDismissed && !profile.githubUsername}
+          onClose={() => setGithubModalOpen(false)}
+          onDismissOnboarding={handleDismissOnboarding}
+          onApplySync={handleApplyGithubSync}
+        />
+      )}
+
       {portfolioOpen && (
         <PortfolioModal
           graph={ATLAS_GRAPH}
@@ -306,8 +364,8 @@ export function App() {
           onUpdateProfileMeta={handleUpdateProfileMeta}
           onImportProfile={(imported) => setProfile(imported)}
           onAddProof={handleAddProof}
-          onLoadDemo={() => setProfile(DEMO_PROFILE)}
-          onResetBlank={() => setProfile(BLANK_PROFILE)}
+          onLoadDemo={() => setProfile({ ...DEMO_PROFILE, onboardingDismissed: true })}
+          onResetBlank={() => setProfile({ ...BLANK_PROFILE, onboardingDismissed: true })}
           onJumpToNode={handleFocusNode}
           onJumpToDomain={handleJumpToDomain}
         />
