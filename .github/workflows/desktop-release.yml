@@ -75,3 +75,32 @@ jobs:
           name: sha256sums-${{ matrix.targetLabel }}
           path: checksums/
           if-no-files-found: ignore
+
+  package-web-itch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run validate:atlas
+      - run: npm run build
+
+      - name: Package itch.io HTML5 & PWA ZIP bundle
+        run: |
+          VERSION=$(node -e "console.log(require('./src-tauri/tauri.conf.json').version)")
+          mkdir -p web-bundle
+          (cd dist && zip -r "../web-bundle/CS.Atlas_${VERSION}_web-itch-pwa.zip" .)
+          sha256sum "web-bundle/CS.Atlas_${VERSION}_web-itch-pwa.zip" > "web-bundle/SHA256SUMS-web.txt"
+          ls -lh web-bundle/
+
+      - name: Upload itch.io HTML5 & PWA ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cs-atlas-web-itch-pwa-zip
+          path: web-bundle/
+

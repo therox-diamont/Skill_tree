@@ -11,7 +11,8 @@
     "validate:atlas": "node -e \"import('vite').then(async ({createServer})=>{const s=await createServer({server:{middlewareMode:true},appType:'custom'});try{await s.ssrLoadModule('/scripts/validate-atlas.ts')}finally{await s.close()}})\"",
     "tauri": "tauri",
     "desktop:dev": "tauri dev",
-    "desktop:build": "tauri build"
+    "desktop:build": "tauri build",
+    "package:itch": "npm run validate:atlas && npm run build && (cd dist && zip -r ../CS.Atlas-web-itch-pwa.zip .)"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

@@ -13,10 +13,16 @@ interface BeforeInstallPromptEvent extends Event {
 export function registerPwaServiceWorker(): void {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
   if (isTauriRuntime()) return;
+  // Avoid SW registration inside embedded iframes (e.g. itch.io HTML5 player)
+  try {
+    if (window.self !== window.top) return;
+  } catch {
+    return;
+  }
 
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {
-      // Non-fatal in dev or restricted iframe contexts
+      // Non-fatal in dev or restricted contexts
     });
   });
 }

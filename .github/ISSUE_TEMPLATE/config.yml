@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Contributing Guide (Add Skills via Pull Request)
+    url: https://github.com/therox-diamont/Skill_tree/blob/main/CONTRIBUTING.md
+    about: Want to add skill nodes or challenges directly in TypeScript? Read CONTRIBUTING.md.

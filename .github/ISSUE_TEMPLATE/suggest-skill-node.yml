@@ -1,0 +1,67 @@
+name: Suggest a New Skill Node or Pro Tool
+description: Propose a missing Computer Science skill, sub-skill, or industry tool for CS Atlas.
+title: "[New Node] "
+labels: ["skill-suggestion", "community"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping expand **CS Atlas**! Fill in the fields below so we can place your skill or pro-tool satellite in the right branch of the Atlas.
+
+  - type: dropdown
+    id: domain
+    attributes:
+      label: CS Atlas Domain
+      description: Which of the 9 radial sectors does this skill belong to?
+      options:
+        - Web & UI
+        - Systems & OS
+        - Data & AI
+        - Security & Crypto
+        - Cloud & Distributed
+        - Algorithms & Theory
+        - Graphics & Media
+        - Embedded & IoT
+        - Engineering & Pro Tools
+    validations:
+      required: true
+
+  - type: dropdown
+    id: node_type
+    attributes:
+      label: Node Type
+      options:
+        - Core / Specialization Skill Node (circle)
+        - Pro-Tool Satellite (diamond — e.g. Jira, Terraform, Wireshark)
+        - Sub-Skill Satellite (small circle)
+        - Apex Mastery Capstone
+    validations:
+      required: true
+
+  - type: input
+    id: node_name
+    attributes:
+      label: Proposed Skill / Tool Name
+      placeholder: "e.g. eBPF & Kernel Observability, or Apache Iceberg"
+    validations:
+      required: true
+
+  - type: input
+    id: parent_node
+    attributes:
+      label: Parent / Prerequisite Node (if known)
+      placeholder: "e.g. Linux Kernel & Syscalls, or Data Warehousing"
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What This Skill Means (1–3 sentences)
+      placeholder: Clear, concise explanation of what mastering this skill or tool entails.
+    validations:
+      required: true
+
+  - type: textarea
+    id: challenge_idea
+    attributes:
+      label: Optional "Build to Prove It" Challenge Idea
+      placeholder: A concrete mini-project someone could build and push to GitHub to prove this skill.

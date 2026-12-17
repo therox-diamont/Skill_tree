@@ -1,0 +1,32 @@
+name: Bug Report
+description: Report a visual, scanner, quiz, or installer issue in CS Atlas.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Web / PWA (Desktop Browser)
+        - Web / PWA (Mobile iOS / Android)
+        - itch.io HTML5 Player
+        - Windows Desktop App (.exe / .msi)
+        - macOS Desktop App (.dmg)
+        - Linux Desktop App (.AppImage / .deb)
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: CS Atlas Version
+      placeholder: "e.g. v0.4.0"
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: What happened & how to reproduce
+      placeholder: Describe what you did, what happened, and what you expected.
+    validations:
+      required: true

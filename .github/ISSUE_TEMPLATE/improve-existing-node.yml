@@ -1,0 +1,32 @@
+name: Improve an Existing Node, Quiz, or Prerequisite
+description: Suggest edits to a skill's description, tools, prerequisites, challenges, or verification quiz questions.
+title: "[Improve Node] "
+labels: ["atlas-improvement", "community"]
+body:
+  - type: input
+    id: node_ref
+    attributes:
+      label: Skill Node Name or ID
+      placeholder: "e.g. Consensus (Raft, Paxos & BFT) / cloud-consensus"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: areas
+    attributes:
+      label: What would you like to improve?
+      options:
+        - label: Description or competencies
+        - label: Missing pro tools / satellites
+        - label: Prerequisite / synergy edges in the graph
+        - label: Proof Challenge (Starter / Builder / Hardcore)
+        - label: Verification Quiz question or explanation
+        - label: GitHub Auto-Scanner keyword/language mapping
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Suggested Change & Rationale
+      placeholder: Explain what feels inaccurate, outdated, or missing, and what you recommend instead.
+    validations:
+      required: true

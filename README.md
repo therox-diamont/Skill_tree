@@ -1,11 +1,17 @@
 # CS Atlas — Interactive Computer Science Skill Tree
 
-An open-source, interactive **radial Computer Science skill tree** designed as a celestial Atlas. Map your journey from algorithms and systems kernels to web architecture, AI, security, embedded hardware, and professional engineering workflows—and **prove every skill with verifiable GitHub repositories and hands-on challenges**.
+An open-source, **100% local-first** interactive **radial Computer Science skill tree** designed as a celestial Atlas. Explore **675 skills & pro-tool satellites** across 9 CS domains, connect your GitHub account to **auto-map and filter real projects**, and **prove mastery** through **1,463 hands-on challenges** and **repo-aware verification quizzes**.
 
-Available both as an **installable offline-ready PWA** (mobile & desktop web) and as a **dedicated native Desktop App built with Tauri v2 (macOS, Windows, Linux)**.
+Runs anywhere for free:
+- **Standalone Native Desktop App (Tauri v2)** — Windows (`.exe`/`.msi`), macOS (`.dmg`), Linux (`.AppImage`/`.deb`)
+- **Installable Offline PWA** — Mobile (iOS / Android) & Desktop browsers
+- **Instant Browser Edition** — HTML5 build ready for **itch.io**
 
-## Highlights
+---
 
+## Key Features (v0.4.0)
+
+- **Clean Blank Start & 100% Local Privacy**: Every download starts completely empty (`1 / 675`) with zero pre-linked accounts or servers. Your progress and linked repositories stay strictly on your own device (`localStorage` + crash-safe atomic disk mirror on Desktop). See [PRIVACY.md](./PRIVACY.md).
 - **9 Radial CS Domains & 675 Interactive Nodes**:
   1. **Web & UI** — Modern Frontend Architecture, UI Engineering & Experience, Web & Fullstack Platforms
   2. **Systems & OS** — Kernel & Operating Systems, Low-Level & Compilers, Virtualization & High-Perf Systems
@@ -16,45 +22,47 @@ Available both as an **installable offline-ready PWA** (mobile & desktop web) an
   7. **Graphics & Media** — Video, Streaming & Dataviz, Real-Time 3D & Shaders, Game Engines & Simulation
   8. **Embedded & IoT** — Microcontrollers & Firmware, Digital Electronics & FPGA, IoT, Robotics & Edge
   9. **Engineering & Pro Tools** — Git/CLI/DevEx, Agile/Jira/Linear Delivery, Testing/k6/Sentry/Datadog Ops
-- **Pro-Tool Satellite Micro-Constellations**: 368 orbiting diamond tool & sub-skill nodes (`Jira`, `Linear`, `Docker`, `Playwright`, `Wireshark`, `Ghidra`, `Terraform`, `vLLM`, `KiCad`, `Zephyr`, `Prometheus`, etc.).
-- **Recruiter Trust Guardrails**:
-  - **Max 3 skills per repository** enforced across the Atlas via canonical URL normalization.
-  - **Live GitHub Verification** via GitHub's public REST API (checks public visibility, primary language, stars, and owner match).
-- **Challenge Studio (*Build to Prove It*)**: 1,463 tiered engineering challenges (**Starter · Builder · Hardcore**) with interactive acceptance checklists and one-click GitHub proof pre-filling.
-- **PWA + Dedicated Desktop App (Tauri v2)**:
-  - Install directly from any mobile or desktop browser with offline Service Worker caching and multi-touch pinch-to-zoom.
-  - Run the dedicated Rust-backed **Tauri v2 Desktop App** to unlock the **Local Git Repository Scanner**, which inspects local project folders, extracts GitHub remotes, detects tech stacks, and suggests matching Atlas skill nodes.
+- **368 Pro-Tool & Sub-Skill Satellites**: Orbiting diamond nodes (`Jira`, `Linear`, `Docker`, `Playwright`, `Wireshark`, `Ghidra`, `Terraform`, `vLLM`, `KiCad`, `Zephyr`, `Prometheus`, etc.).
+- **Smart GitHub Auto-Scanner & Low-Signal Filter**:
+  - Scans your public GitHub repos (and optionally private repos with an in-memory read-only token) and maps each repo to up to **3 matching CS skills** (hard guardrail: max 3 skills per repo).
+  - Automatically flags and filters out empty repos (`<15 KB`), unmodified forks, profile READMEs, and throwaway `hello-world`/`sandbox` snippets.
+- **Two-Stage Skill Verification (*Pre-Validated → Verification Quiz → Proven*)**:
+  - Linked GitHub projects **pre-validate** nodes (marked with an animated violet dashed ring and `Pending` filter).
+  - To officially acquire a node as **Proven**, CS Atlas inspects your actual GitHub repository (languages, directory tree, manifests, README, and real source symbols) and generates a short **≤10-question Verification Quiz** blending questions on your own code with CS domain mastery questions (70% pass threshold).
+- **Challenge Studio (*Build to Prove It*)**: 1,463 tiered engineering challenges (**Starter · Builder · Hardcore**) with interactive acceptance checklists.
 
-## Getting Started
+---
 
-### Web & PWA
+## Community Feedback & Node Suggestions
+
+CS Atlas is designed to grow with the Computer Science community! Help us make the map more accurate and complete:
+
+- **[Suggest a New Skill Node or Pro Tool](https://github.com/therox-diamont/Skill_tree/issues/new?template=suggest-skill-node.yml)**
+- **[Improve an Existing Node, Prerequisite, or Quiz Question](https://github.com/therox-diamont/Skill_tree/issues/new?template=improve-existing-node.yml)**
+- **[Report a Bug](https://github.com/therox-diamont/Skill_tree/issues/new?template=bug-report.yml)**
+- Read [CONTRIBUTING.md](./CONTRIBUTING.md) if you want to submit a Pull Request directly.
+
+---
+
+## Getting Started (Local Dev & Packaging)
 
 ```bash
 npm install
-npm run dev
+npm run dev             # Local web / PWA dev server
+npm run validate:atlas  # Validate 675 nodes, 0 collisions, sanitizer & quiz tests
+npm run build           # Production web / PWA build (dist/)
+npm run package:itch    # Build & zip itch.io HTML5/PWA bundle
 ```
 
 ### Dedicated Desktop App (Tauri v2)
 
-Requires the [Rust toolchain](https://rustup.rs/) and platform webview prerequisites.
+Requires the [Rust toolchain](https://rustup.rs/) and platform WebView prerequisites:
 
 ```bash
 npm run desktop:dev     # Launch native desktop window
-npm run desktop:build   # Build native .dmg / .msi / .AppImage installer
+npm run desktop:build   # Build native .exe/.msi, .dmg, or .AppImage/.deb
 ```
 
-### Validate Graph Integrity & Build
+## Publishing for Free (GitHub + itch.io + PWA)
 
-```bash
-npm run validate:atlas
-npm run build
-```
-
-## Automated CI & Desktop Installers
-
-- **CI & Security Checks** (`.github/workflows/ci.yml`): Runs `npm audit`, validates the 675-node Atlas + anti-XSS sanitizer, builds the app, and executes the Rust desktop security test suite on every push and PR (works cleanly on private repositories with no GitHub Pages required).
-- **Cross-Platform Desktop Releases** (`.github/workflows/desktop-release.yml`): Push a version tag (e.g., `git tag v0.2.0 && git push origin v0.2.0`) or trigger *Run workflow* on GitHub Actions to build standalone native **Windows (`.exe`/`.msi`)**, **macOS (`.dmg`)**, and **Linux (`.AppImage`/`.deb`)** installers along with SHA-256 checksums.
-
-## Contributing
-
-See [CONTRIBUTING.md](./CONTRIBUTING.md) to add new skills, industry pro tools, or *Build to Prove It* challenges.
+See [LAUNCH_GUIDE.md](./LAUNCH_GUIDE.md) for the complete zero-cost launch checklist covering **GitHub Releases**, **itch.io** (HTML5 + native downloads), and **free PWA hosting** (Cloudflare Pages / Vercel / GitHub Pages).
